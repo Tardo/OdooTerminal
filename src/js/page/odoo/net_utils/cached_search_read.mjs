@@ -30,11 +30,9 @@ export default async function (
   if (options?.force === true || !Object.hasOwn(cache, key)) {
     const request: typeof cache[string] = searchRead(model, domain, fields, context, extra_params || {}, {silent: true})
       .then(records => map_func ? records.map(map_func) : records)
-      .catch(() => {
-        // A failed older request must not evict a newer forced refresh.
-        if (cache[key] === request) delete cache[key];
-        return [];
-      });
+      // Keep the failure cached (e.g. access denied) so the command assistant does not
+      // repeat the RPC on every keystroke; 'force' retries it.
+      .catch(() => []);
     cache[key] = request;
   }
   return cache[key];
