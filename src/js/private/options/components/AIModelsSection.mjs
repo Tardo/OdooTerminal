@@ -5,7 +5,7 @@
 
 import {h} from 'preact';
 import {useState, useEffect} from 'preact/hooks';
-import {Card, Field, Input, InputNumber, Select, SelectOption, Table, Button, Tag, Row, Col, message, confirmDialog} from '../ui.mjs';
+import {Card, Field, Input, PasswordInput, InputNumber, Select, SelectOption, Table, Button, Tag, Row, Col, message, confirmDialog} from '../ui.mjs';
 import {t} from '../i18n.mjs';
 import {hasHostPermission, requestHostPermission} from '@shared/host_permissions';
 
@@ -15,22 +15,25 @@ const PROVIDER_DEFAULT_URLS: {[string]: string} = {
   gemini: 'https://generativelanguage.googleapis.com/v1beta',
   cohere: 'https://api.cohere.com',
 };
+const DEFAULT_TIMEOUT = 900;
 
 export default function AIModelsSection({settings, mutate}: any) {
   const [newName, setNewName] = useState<string>('');
   const [newProvider, setNewProvider] = useState<string>('openai');
   const [newUrl, setNewUrl] = useState<string>(PROVIDER_DEFAULT_URLS.openai);
   const [newApiKey, setNewApiKey] = useState<string>('');
-  const [newTimeout, setNewTimeout] = useState<number>(900);
+  const [newTimeout, setNewTimeout] = useState<number>(DEFAULT_TIMEOUT);
   const [newMaxTokens, setNewMaxTokens] = useState<number>(0);
   const [grantedUrls, setGrantedUrls] = useState<Array<string>>([]);
+  // Index of the entry loaded into the form for editing, or null when the form adds a new one.
+  const [editIdx, setEditIdx] = useState<number | null>(null);
 
   const models = Array.isArray(settings.ai_models) ? settings.ai_models : [];
   const columns = [
     {title: t('optionsTitleAIModelsName', 'Name'), dataIndex: 'name'},
     {title: t('optionsTitleAIModelsProvider', 'Provider'), dataIndex: 'provider', width: 110},
     {title: t('optionsTitleAIModelsMaxTokens', 'Max tokens'), dataIndex: 'max_tokens', width: 110},
-    {title: '', dataIndex: 'actions', width: 200},
+    {title: '', dataIndex: 'actions', width: 260},
   ];
 
   const refreshAllGrantStates = async () => {
@@ -84,9 +87,43 @@ export default function AIModelsSection({settings, mutate}: any) {
     }
   };
 
-  const addModel = () => {
+  // Resets the entry fields while keeping the provider type and URL, so
+  // consecutive adds don't clear what the user is cycling through.
+  const resetFieldValues = () => {
+    setNewName('');
+    setNewApiKey('');
+    setNewTimeout(DEFAULT_TIMEOUT);
+    setNewMaxTokens(0);
+  };
+
+  const resetForm = () => {
+    setEditIdx(null);
+    resetFieldValues();
+    setNewProvider('openai');
+    setNewUrl(PROVIDER_DEFAULT_URLS.openai);
+  };
+
+  const startEditModel = (idx: number) => {
+    const m = models[idx];
+    if (!m) return;
+    setEditIdx(idx);
+    setNewName(m.name || '');
+    setNewProvider(m.provider || 'openai');
+    setNewUrl(m.url || '');
+    setNewApiKey(m.api_key || '');
+    setNewTimeout(Number(m.timeout) || 0);
+    setNewMaxTokens(Number(m.max_tokens) || 0);
+  };
+
+  const saveModel = () => {
     if (!newName || !newUrl) {
       message.warning(t('optionsAIModelsAddRequired', 'Name and URL are required'));
+      return;
+    }
+    // Names are unique identities: two entries with the same name would collide in
+    // every by-name lookup (provider selector, watchdog, per-conversation settings).
+    if (models.some((m: any, i: number) => i !== editIdx && m.name === newName)) {
+      message.warning(t('optionsAIModelsNameExists', 'A provider with this name already exists'));
       return;
     }
     const entry = {
@@ -94,18 +131,35 @@ export default function AIModelsSection({settings, mutate}: any) {
       url: newUrl,
       api_key: newApiKey,
       provider: newProvider,
-      timeout: newTimeout || 900,
+      timeout: newTimeout || DEFAULT_TIMEOUT,
       max_tokens: newMaxTokens || 0,
     };
+    const idx = editIdx;
+    if (idx !== null && idx < models.length) {
+      // A rename silently re-keys settings-level references: the watchdog provider
+      // points at entries by name. The terminal's own memories (active provider,
+      // per-provider model, per-conversation settings) live in the Odoo page's
+      // localStorage, unreachable from here — they degrade gracefully: on the next
+      // load the sidebar drops the stale selection and the user re-picks once.
+      const oldName = models[idx].name;
+      const renamed = oldName !== newName;
+      mutate((s: any) => {
+        const arr = Array.isArray(s.ai_models) ? [...s.ai_models] : [];
+        arr[idx] = entry;
+        s.ai_models = arr;
+        if (renamed && s.watchdog_provider === oldName) {
+          s.watchdog_provider = newName;
+        }
+      });
+      resetForm();
+      return;
+    }
     mutate((s: any) => {
       const arr = Array.isArray(s.ai_models) ? [...s.ai_models] : [];
       arr.push(entry);
       s.ai_models = arr;
     });
-    setNewName('');
-    setNewApiKey('');
-    setNewTimeout(900);
-    setNewMaxTokens(0);
+    resetFieldValues();
   };
 
   const confirmRemoveModel = async (idx: number) => {
@@ -152,6 +206,7 @@ export default function AIModelsSection({settings, mutate}: any) {
             granted
               ? h(Tag, {color: 'green'}, `✓ ${t('optionsAIModelsGrantedLabel', 'Access granted')}`)
               : h(Button, {size: 'small', onClick: () => grantAccess(record.url)}, t('optionsTitleAIModelsGrant', 'Grant access')),
+            h(Button, {size: 'small', onClick: () => startEditModel(index)}, t('optionsTitleAIModelsEdit', 'Edit')),
             h(Button, {danger: true, size: 'small', onClick: () => confirmRemoveModel(index)}, t('optionsTitleThemeRemove', 'Remove')));
         }
         return record[column.dataIndex];
@@ -174,11 +229,13 @@ export default function AIModelsSection({settings, mutate}: any) {
             h(Input, {value: newUrl, 'onUpdate:value': (v: string) => setNewUrl(v), placeholder: 'https://api.openai.com/v1'}))),
         h(Col, {flex: '1 1 160px'},
           h(Field, {label: t('optionsTitleAIModelsAPIKey', 'API Key')},
-            h(Input, {type: 'password', value: newApiKey, 'onUpdate:value': (v: string) => setNewApiKey(v), placeholder: 'sk-...'}))),
+            h(PasswordInput, {value: newApiKey, 'onUpdate:value': (v: string) => setNewApiKey(v), placeholder: 'sk-...'}))),
         h(Col, {flex: '0 0 auto'},
           h(Field, {label: t('optionsTitleAIModelsAdd', 'Actions')},
             h('div', {class: 'ot-btn-row'},
-              h(Button, {type: 'primary', onClick: addModel}, t('optionsTitleAIModelsAdd', 'Add')),
+              h(Button, {type: 'primary', onClick: saveModel},
+                editIdx !== null ? t('optionsTitleAIModelsUpdate', 'Update') : t('optionsTitleAIModelsAdd', 'Add')),
+              editIdx !== null && h(Button, {onClick: resetForm}, t('cancel', 'Cancel')),
               h(Button, {
                 onClick: () => grantAccess(newUrl),
                 disabled: newUrlGranted,

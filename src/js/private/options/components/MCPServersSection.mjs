@@ -4,7 +4,7 @@
 
 import {h} from 'preact';
 import {useState, useEffect} from 'preact/hooks';
-import {Card, Field, Input, InputNumber, Switch, Table, Button, Tag, Row, Col, message, confirmDialog} from '../ui.mjs';
+import {Card, Field, Input, PasswordInput, InputNumber, Switch, Table, Button, Tag, Row, Col, message, confirmDialog} from '../ui.mjs';
 import {t} from '../i18n.mjs';
 import {hasHostPermission, requestHostPermission} from '@shared/host_permissions';
 
@@ -158,7 +158,7 @@ export default function MCPServersSection({settings, mutate}: any) {
             h(Input, {value: newUrl, 'onUpdate:value': (v: string) => setNewUrl(v), placeholder: 'https://example.com/mcp'}))),
         h(Col, {flex: '1 1 160px'},
           h(Field, {label: t('optionsTitleAIModelsAPIKey', 'API Key')},
-            h(Input, {type: 'password', value: newApiKey, 'onUpdate:value': (v: string) => setNewApiKey(v), placeholder: 'optional'}))),
+            h(PasswordInput, {value: newApiKey, 'onUpdate:value': (v: string) => setNewApiKey(v), placeholder: 'optional'}))),
         h(Col, {flex: '0 0 auto'},
           h(Field, {label: t('optionsTitleMCPServersEnabled', 'Enabled')},
             h(Switch, {checked: newEnabled, 'onUpdate:checked': (v: boolean) => setNewEnabled(v)}))),
