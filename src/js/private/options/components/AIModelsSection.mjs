@@ -7,6 +7,7 @@ import {h} from 'preact';
 import {useState, useEffect} from 'preact/hooks';
 import {Card, Field, Input, InputNumber, Select, SelectOption, Table, Button, Tag, Row, Col, message, confirmDialog} from '../ui.mjs';
 import {t} from '../i18n.mjs';
+import {ubrowser} from '@shared/constants';
 import {hasHostPermission, requestHostPermission} from '@shared/host_permissions';
 
 const PROVIDER_DEFAULT_URLS: {[string]: string} = {
@@ -24,13 +25,15 @@ export default function AIModelsSection({settings, mutate}: any) {
   const [newTimeout, setNewTimeout] = useState<number>(900);
   const [newMaxTokens, setNewMaxTokens] = useState<number>(0);
   const [grantedUrls, setGrantedUrls] = useState<Array<string>>([]);
+  // Index of the entry loaded into the form for editing, or null when the form adds a new one.
+  const [editIdx, setEditIdx] = useState<number | null>(null);
 
   const models = Array.isArray(settings.ai_models) ? settings.ai_models : [];
   const columns = [
     {title: t('optionsTitleAIModelsName', 'Name'), dataIndex: 'name'},
     {title: t('optionsTitleAIModelsProvider', 'Provider'), dataIndex: 'provider', width: 110},
     {title: t('optionsTitleAIModelsMaxTokens', 'Max tokens'), dataIndex: 'max_tokens', width: 110},
-    {title: '', dataIndex: 'actions', width: 200},
+    {title: '', dataIndex: 'actions', width: 260},
   ];
 
   const refreshAllGrantStates = async () => {
@@ -84,9 +87,68 @@ export default function AIModelsSection({settings, mutate}: any) {
     }
   };
 
-  const addModel = () => {
+  // Providers are referenced by name across the extension: the terminal remembers its
+  // active provider and the model picked per provider under 'storage.local' keys, the
+  // watchdog provider and per-conversation settings reference entries by name too.
+  // Re-key the storage.local memories on rename so the sidebar keeps its selection
+  // (settings-level references are migrated in the mutate() of saveModel).
+  const renameTerminalReferences = (prevName: string, nextName: string) => {
+    try {
+      ubrowser.storage.local.get(['terminal_ai_active_provider', 'terminal_ai_active_models'], (res: any) => {
+        if (ubrowser.runtime?.lastError) {
+          return;
+        }
+        const updates: {[string]: mixed} = {};
+        if (res.terminal_ai_active_provider === prevName) {
+          updates.terminal_ai_active_provider = nextName;
+        }
+        const remembered = res.terminal_ai_active_models;
+        if (remembered && typeof remembered === 'object' && remembered[prevName]) {
+          const map = {...remembered};
+          map[nextName] = map[prevName];
+          delete map[prevName];
+          updates.terminal_ai_active_models = map;
+        }
+        if (Object.keys(updates).length) {
+          ubrowser.storage.local.set(updates);
+        }
+      });
+    } catch (_err) {
+      // Extension context torn down mid-edit; the terminal falls back to re-selection.
+    }
+  };
+
+  const resetForm = () => {
+    setEditIdx(null);
+    setNewName('');
+    setNewProvider('openai');
+    setNewUrl(PROVIDER_DEFAULT_URLS.openai);
+    setNewApiKey('');
+    setNewTimeout(900);
+    setNewMaxTokens(0);
+  };
+
+  const startEditModel = (idx: number) => {
+    const m = models[idx];
+    if (!m) return;
+    setEditIdx(idx);
+    setNewName(m.name || '');
+    setNewProvider(m.provider || 'openai');
+    setNewUrl(m.url || '');
+    setNewApiKey(m.api_key || '');
+    setNewTimeout(Number(m.timeout) > 0 ? Number(m.timeout) : 0);
+    setNewMaxTokens(Number(m.max_tokens) > 0 ? Number(m.max_tokens) : 0);
+  };
+
+  const saveModel = () => {
     if (!newName || !newUrl) {
       message.warning(t('optionsAIModelsAddRequired', 'Name and URL are required'));
+      return;
+    }
+    // Names are unique identities: two entries with the same name would collide in
+    // every by-name lookup (provider selector, watchdog, terminal memories).
+    if (models.some((m: any, i: number) => i !== editIdx && m.name === newName)) {
+      message.warning(t('optionsAIModelsNameExists', 'A provider with this name already exists'));
       return;
     }
     const entry = {
@@ -97,6 +159,23 @@ export default function AIModelsSection({settings, mutate}: any) {
       timeout: newTimeout || 900,
       max_tokens: newMaxTokens || 0,
     };
+    const idx = editIdx;
+    if (idx !== null && idx >= 0 && idx < models.length) {
+      const oldName = models[idx].name;
+      mutate((s: any) => {
+        const arr = Array.isArray(s.ai_models) ? [...s.ai_models] : [];
+        arr[idx] = entry;
+        s.ai_models = arr;
+        if (oldName !== newName && s.watchdog_provider === oldName) {
+          s.watchdog_provider = newName;
+        }
+      });
+      if (oldName !== newName) {
+        renameTerminalReferences(oldName, newName);
+      }
+      resetForm();
+      return;
+    }
     mutate((s: any) => {
       const arr = Array.isArray(s.ai_models) ? [...s.ai_models] : [];
       arr.push(entry);
@@ -152,6 +231,7 @@ export default function AIModelsSection({settings, mutate}: any) {
             granted
               ? h(Tag, {color: 'green'}, `✓ ${t('optionsAIModelsGrantedLabel', 'Access granted')}`)
               : h(Button, {size: 'small', onClick: () => grantAccess(record.url)}, t('optionsTitleAIModelsGrant', 'Grant access')),
+            h(Button, {size: 'small', onClick: () => startEditModel(index)}, t('optionsTitleAIModelsEdit', 'Edit')),
             h(Button, {danger: true, size: 'small', onClick: () => confirmRemoveModel(index)}, t('optionsTitleThemeRemove', 'Remove')));
         }
         return record[column.dataIndex];
@@ -178,7 +258,9 @@ export default function AIModelsSection({settings, mutate}: any) {
         h(Col, {flex: '0 0 auto'},
           h(Field, {label: t('optionsTitleAIModelsAdd', 'Actions')},
             h('div', {class: 'ot-btn-row'},
-              h(Button, {type: 'primary', onClick: addModel}, t('optionsTitleAIModelsAdd', 'Add')),
+              h(Button, {type: 'primary', onClick: saveModel},
+                editIdx !== null ? t('optionsTitleAIModelsUpdate', 'Update') : t('optionsTitleAIModelsAdd', 'Add')),
+              editIdx !== null && h(Button, {onClick: resetForm}, t('cancel', 'Cancel')),
               h(Button, {
                 onClick: () => grantAccess(newUrl),
                 disabled: newUrlGranted,
