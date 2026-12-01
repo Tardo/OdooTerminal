@@ -26,6 +26,20 @@ module.name_mapper='^@ai' -> '<PROJECT_ROOT>/src/js/page/ai'
 module.name_mapper='^@odoo' -> '<PROJECT_ROOT>/src/js/page/odoo'
 module.name_mapper='^@terminal' -> '<PROJECT_ROOT>/src/js/page/terminal'
 module.name_mapper='^@tests' -> '<PROJECT_ROOT>/src/js/page/tests'
+# Flow's win32 build cannot resolve package.json 'exports' subpaths of
+# @tardo/trash (bare imports via 'main' work). Map each subpath used in src/
+# onto the same dist/ file the exports table points to; harmless on Linux/macOS.
+module.name_mapper='^@tardo/trash/argument$' -> '<PROJECT_ROOT>/node_modules/@tardo/trash/dist/argument'
+module.name_mapper='^@tardo/trash/constants$' -> '<PROJECT_ROOT>/node_modules/@tardo/trash/dist/constants'
+module.name_mapper='^@tardo/trash/frame$' -> '<PROJECT_ROOT>/node_modules/@tardo/trash/dist/frame'
+module.name_mapper='^@tardo/trash/function$' -> '<PROJECT_ROOT>/node_modules/@tardo/trash/dist/function'
+module.name_mapper='^@tardo/trash/interpreter$' -> '<PROJECT_ROOT>/node_modules/@tardo/trash/dist/interpreter'
+module.name_mapper='^@tardo/trash/vmachine$' -> '<PROJECT_ROOT>/node_modules/@tardo/trash/dist/vmachine'
+module.name_mapper='^@tardo/trash/exceptions/execution_stopped_error$' -> '<PROJECT_ROOT>/node_modules/@tardo/trash/dist/exceptions/execution_stopped_error'
+module.name_mapper='^@tardo/trash/exceptions/invalid_command_definition_error$' -> '<PROJECT_ROOT>/node_modules/@tardo/trash/dist/exceptions/invalid_command_definition_error'
+module.name_mapper='^@tardo/trash/exceptions/unknown_command_error$' -> '<PROJECT_ROOT>/node_modules/@tardo/trash/dist/exceptions/unknown_command_error'
+module.name_mapper='^@tardo/trash/utils/is_empty$' -> '<PROJECT_ROOT>/node_modules/@tardo/trash/dist/utils/is_empty'
+module.name_mapper='^@tardo/trash/utils/is_number$' -> '<PROJECT_ROOT>/node_modules/@tardo/trash/dist/utils/is_number'
 
 [strict]
 nonstrict-import
