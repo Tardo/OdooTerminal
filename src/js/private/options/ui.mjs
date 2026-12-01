@@ -102,67 +102,7 @@ export function Spin(props: any): VNode {
 }
 
 // ---- Input ----
-// Eye glyphs for the password visibility toggle (feather-style strokes).
-function EyeIcon(props: {off: boolean}): VNode {
-  return h('svg', {
-    viewBox: '0 0 24 24',
-    width: 15,
-    height: 15,
-    fill: 'none',
-    stroke: 'currentColor',
-    'stroke-width': 2,
-    'stroke-linecap': 'round',
-    'stroke-linejoin': 'round',
-    'aria-hidden': true,
-  },
-  props.off
-    ? [
-        h('path', {d: 'M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24'}),
-        h('line', {x1: 1, y1: 1, x2: 23, y2: 23}),
-      ]
-    : [
-        h('path', {d: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'}),
-        h('circle', {cx: 12, cy: 12, r: 3}),
-      ]);
-}
-
-function PasswordInput(props: any): VNode {
-  const [visible, setVisible] = useState<boolean>(false);
-  const onUpdate = props['onUpdate:value'];
-  const handler = (e: Event) => {
-    const v = e.target instanceof HTMLInputElement ? e.target.value : '';
-    if (onUpdate) onUpdate(v);
-    if (props.onInput) props.onInput(v);
-  };
-  const label = visible ? t('optionsHidePassword', 'Hide password') : t('optionsShowPassword', 'Show password');
-  return h('span', {class: 'ot-input-wrap'},
-    h('input', {
-      type: visible ? 'text' : 'password',
-      class: `ot-input${props.class ? ` ${props.class}` : ''}`,
-      value: props.value,
-      placeholder: props.placeholder,
-      style: props.style,
-      disabled: props.disabled,
-      readonly: props.readonly,
-      onInput: handler,
-      onBlur: props.onBlur,
-      onKeydown: props.onKeydown,
-      onKeyup: props.onKeyup,
-      ...props.passProps,
-    }),
-    h('button', {
-      type: 'button',
-      class: 'ot-pass-toggle',
-      title: label,
-      'aria-label': label,
-      onClick: () => setVisible(!visible),
-    }, h(EyeIcon, {off: visible})));
-}
-
 export function Input(props: any): VNode {
-  if (props.type === 'password') {
-    return h(PasswordInput, props);
-  }
   const onUpdate = props['onUpdate:value'];
   const handler = (e: Event) => {
     const v = e.target instanceof HTMLInputElement ? e.target.value : '';
@@ -183,6 +123,50 @@ export function Input(props: any): VNode {
     onKeyup: props.onKeyup,
     ...props.passProps,
   });
+}
+
+// Eye glyphs for the password visibility toggle (feather-style strokes).
+const EYE_SVG_ATTRS = {
+  viewBox: '0 0 24 24',
+  width: 15,
+  height: 15,
+  fill: 'none',
+  stroke: 'currentColor',
+  'stroke-width': 2,
+  'stroke-linecap': 'round',
+  'stroke-linejoin': 'round',
+  'aria-hidden': true,
+};
+
+function EyeIcon(props: {closed: boolean}): VNode {
+  return h('svg', EYE_SVG_ATTRS,
+    props.closed
+      ? [
+          h('path', {d: 'M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24'}),
+          h('line', {x1: 1, y1: 1, x2: 23, y2: 23}),
+        ]
+      : [
+          h('path', {d: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'}),
+          h('circle', {cx: 12, cy: 12, r: 3}),
+        ]);
+}
+
+// Same contract as Input, but starts masked with an eye button to reveal the
+// value. Deliberately its own export instead of a type='password' branch in
+// Input: the shared primitive stays a single element and password behavior is
+// opt-in at the call site.
+export function PasswordInput(props: any): VNode {
+  const [visible, setVisible] = useState<boolean>(false);
+  const label = visible ? t('optionsHidePassword', 'Hide password') : t('optionsShowPassword', 'Show password');
+  return h('span', {class: 'ot-input-wrap'},
+    h(Input, {...props, type: visible ? 'text' : 'password'}),
+    h('button', {
+      type: 'button',
+      class: 'ot-pass-toggle',
+      title: label,
+      'aria-label': label,
+      onClick: () => setVisible(!visible),
+    }, h(EyeIcon, {closed: visible})));
 }
 
 // ---- Textarea ----

@@ -5,9 +5,8 @@
 
 import {h} from 'preact';
 import {useState, useEffect} from 'preact/hooks';
-import {Card, Field, Input, InputNumber, Select, SelectOption, Table, Button, Tag, Row, Col, message, confirmDialog} from '../ui.mjs';
+import {Card, Field, Input, PasswordInput, InputNumber, Select, SelectOption, Table, Button, Tag, Row, Col, message, confirmDialog} from '../ui.mjs';
 import {t} from '../i18n.mjs';
-import {ubrowser} from '@shared/constants';
 import {hasHostPermission, requestHostPermission} from '@shared/host_permissions';
 
 const PROVIDER_DEFAULT_URLS: {[string]: string} = {
@@ -16,13 +15,14 @@ const PROVIDER_DEFAULT_URLS: {[string]: string} = {
   gemini: 'https://generativelanguage.googleapis.com/v1beta',
   cohere: 'https://api.cohere.com',
 };
+const DEFAULT_TIMEOUT = 900;
 
 export default function AIModelsSection({settings, mutate}: any) {
   const [newName, setNewName] = useState<string>('');
   const [newProvider, setNewProvider] = useState<string>('openai');
   const [newUrl, setNewUrl] = useState<string>(PROVIDER_DEFAULT_URLS.openai);
   const [newApiKey, setNewApiKey] = useState<string>('');
-  const [newTimeout, setNewTimeout] = useState<number>(900);
+  const [newTimeout, setNewTimeout] = useState<number>(DEFAULT_TIMEOUT);
   const [newMaxTokens, setNewMaxTokens] = useState<number>(0);
   const [grantedUrls, setGrantedUrls] = useState<Array<string>>([]);
   // Index of the entry loaded into the form for editing, or null when the form adds a new one.
@@ -87,45 +87,20 @@ export default function AIModelsSection({settings, mutate}: any) {
     }
   };
 
-  // Providers are referenced by name across the extension: the terminal remembers its
-  // active provider and the model picked per provider under 'storage.local' keys, the
-  // watchdog provider and per-conversation settings reference entries by name too.
-  // Re-key the storage.local memories on rename so the sidebar keeps its selection
-  // (settings-level references are migrated in the mutate() of saveModel).
-  const renameTerminalReferences = (prevName: string, nextName: string) => {
-    try {
-      ubrowser.storage.local.get(['terminal_ai_active_provider', 'terminal_ai_active_models'], (res: any) => {
-        if (ubrowser.runtime?.lastError) {
-          return;
-        }
-        const updates: {[string]: mixed} = {};
-        if (res.terminal_ai_active_provider === prevName) {
-          updates.terminal_ai_active_provider = nextName;
-        }
-        const remembered = res.terminal_ai_active_models;
-        if (remembered && typeof remembered === 'object' && remembered[prevName]) {
-          const map = {...remembered};
-          map[nextName] = map[prevName];
-          delete map[prevName];
-          updates.terminal_ai_active_models = map;
-        }
-        if (Object.keys(updates).length) {
-          ubrowser.storage.local.set(updates);
-        }
-      });
-    } catch (_err) {
-      // Extension context torn down mid-edit; the terminal falls back to re-selection.
-    }
+  // Resets the entry fields while keeping the provider type and URL, so
+  // consecutive adds don't clear what the user is cycling through.
+  const resetFieldValues = () => {
+    setNewName('');
+    setNewApiKey('');
+    setNewTimeout(DEFAULT_TIMEOUT);
+    setNewMaxTokens(0);
   };
 
   const resetForm = () => {
     setEditIdx(null);
-    setNewName('');
+    resetFieldValues();
     setNewProvider('openai');
     setNewUrl(PROVIDER_DEFAULT_URLS.openai);
-    setNewApiKey('');
-    setNewTimeout(900);
-    setNewMaxTokens(0);
   };
 
   const startEditModel = (idx: number) => {
@@ -136,8 +111,8 @@ export default function AIModelsSection({settings, mutate}: any) {
     setNewProvider(m.provider || 'openai');
     setNewUrl(m.url || '');
     setNewApiKey(m.api_key || '');
-    setNewTimeout(Number(m.timeout) > 0 ? Number(m.timeout) : 0);
-    setNewMaxTokens(Number(m.max_tokens) > 0 ? Number(m.max_tokens) : 0);
+    setNewTimeout(Number(m.timeout) || 0);
+    setNewMaxTokens(Number(m.max_tokens) || 0);
   };
 
   const saveModel = () => {
@@ -146,7 +121,7 @@ export default function AIModelsSection({settings, mutate}: any) {
       return;
     }
     // Names are unique identities: two entries with the same name would collide in
-    // every by-name lookup (provider selector, watchdog, terminal memories).
+    // every by-name lookup (provider selector, watchdog, per-conversation settings).
     if (models.some((m: any, i: number) => i !== editIdx && m.name === newName)) {
       message.warning(t('optionsAIModelsNameExists', 'A provider with this name already exists'));
       return;
@@ -156,23 +131,26 @@ export default function AIModelsSection({settings, mutate}: any) {
       url: newUrl,
       api_key: newApiKey,
       provider: newProvider,
-      timeout: newTimeout || 900,
+      timeout: newTimeout || DEFAULT_TIMEOUT,
       max_tokens: newMaxTokens || 0,
     };
     const idx = editIdx;
-    if (idx !== null && idx >= 0 && idx < models.length) {
+    if (idx !== null && idx < models.length) {
+      // A rename silently re-keys settings-level references: the watchdog provider
+      // points at entries by name. The terminal's own memories (active provider,
+      // per-provider model, per-conversation settings) live in the Odoo page's
+      // localStorage, unreachable from here — they degrade gracefully: on the next
+      // load the sidebar drops the stale selection and the user re-picks once.
       const oldName = models[idx].name;
+      const renamed = oldName !== newName;
       mutate((s: any) => {
         const arr = Array.isArray(s.ai_models) ? [...s.ai_models] : [];
         arr[idx] = entry;
         s.ai_models = arr;
-        if (oldName !== newName && s.watchdog_provider === oldName) {
+        if (renamed && s.watchdog_provider === oldName) {
           s.watchdog_provider = newName;
         }
       });
-      if (oldName !== newName) {
-        renameTerminalReferences(oldName, newName);
-      }
       resetForm();
       return;
     }
@@ -181,10 +159,7 @@ export default function AIModelsSection({settings, mutate}: any) {
       arr.push(entry);
       s.ai_models = arr;
     });
-    setNewName('');
-    setNewApiKey('');
-    setNewTimeout(900);
-    setNewMaxTokens(0);
+    resetFieldValues();
   };
 
   const confirmRemoveModel = async (idx: number) => {
@@ -254,7 +229,7 @@ export default function AIModelsSection({settings, mutate}: any) {
             h(Input, {value: newUrl, 'onUpdate:value': (v: string) => setNewUrl(v), placeholder: 'https://api.openai.com/v1'}))),
         h(Col, {flex: '1 1 160px'},
           h(Field, {label: t('optionsTitleAIModelsAPIKey', 'API Key')},
-            h(Input, {type: 'password', value: newApiKey, 'onUpdate:value': (v: string) => setNewApiKey(v), placeholder: 'sk-...'}))),
+            h(PasswordInput, {value: newApiKey, 'onUpdate:value': (v: string) => setNewApiKey(v), placeholder: 'sk-...'}))),
         h(Col, {flex: '0 0 auto'},
           h(Field, {label: t('optionsTitleAIModelsAdd', 'Actions')},
             h('div', {class: 'ot-btn-row'},
