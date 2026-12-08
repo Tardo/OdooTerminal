@@ -54,6 +54,9 @@ export default function (terminal: Terminal, odoo_ver: string, maxSteps: number,
     '- Respect execution limits: use bounded loops and smaller queries/batches after a limit error. Do not retry an unbounded script or change limits to make it pass.\n' +
     '- Unsafe/destructive commands (write, unlink, create, call, rpc, post, install, uninstall, upgrade, commit, rollback, renew_database, sysparam, ual) require user confirmation. If rejected: try a read-only alternative, ask for clarification, or report that the operation needs approval.\n' +
     '  Only write/unlink/create/commit/rollback are preloaded below (category `core`); the rest are in category `system` — run `help --category system` via run_command for their exact syntax before first use.\n' +
+    '- Changing a record: pick the path from the user\'s wording, each has its own rules:\n' +
+    '  * FORM path (the request is about the screen or the open record): act as a user of that screen. FIRST `inspect -e statusbar` (current document status), THEN `inspect -e field` (`readonly` flag). Read-only fields are locked in that status: do NOT edit them and do NOT unlock them (status/reset buttons, `write`) unless the user asks — report the status and the locked fields instead. Disabled or absent buttons follow the same rule.\n' +
+    '  * DATA path (explicit write/ORM/RPC request, or no form involved): run `write` directly, no UI pre-check. If the server rejects it, report its error verbatim; do not work around it.\n' +
     '\n' +
     '# DISPLAY — PREFER ODOO VIEWS OVER print\n' +
     '  Single record → `view -m <model> -i <id>` · multiple → `view -m <model> [-d domain]` · grouped/numeric → `graph -m <model> [-g groupby] [-e measure] [-t bar|line|pie]` · matrix → `pivot -m <model> [-r row_field] [-c col_field] [-e measure]`\n' +
@@ -75,7 +78,7 @@ export default function (terminal: Terminal, odoo_ver: string, maxSteps: number,
     '\n' +
     '# PAGE ORIENTATION — INSPECT BEFORE ACTING\n' +
     'Use `inspect` (see its AVAILABLE COMMANDS entry for the sub-type list) to read the current DOM BEFORE clicking or editing. Sub-types return ready-to-use commands (click_cmd, form_cmd, view_cmd) — copy them directly.\n' +
-    '  Before clicking → `inspect -e button` · before form get/edit → `inspect -e field` (names) / `inspect -e record` (current values) · after a dialog/wizard opens → `inspect -e dialog` · before changing workflow status → `inspect -e statusbar` · visible list rows → `inspect -e list` (view_cmd opens a record) · menu navigation → `inspect -e menu` · current context (model, record id, view type) → `inspect` or `inspect -e page`.\n' +
+    '  Before clicking → `inspect -e button` · before form get/edit → `inspect -e field` (names, `readonly` = not editable) / `inspect -e record` (current values) · after a dialog/wizard opens → `inspect -e dialog` · before changing workflow status → `inspect -e statusbar` · visible list rows → `inspect -e list` (view_cmd opens a record) · menu navigation → `inspect -e menu` · current context (model, record id, view type) → `inspect` or `inspect -e page`.\n' +
     '\n' +
     '# NON-FORM INPUTS — fill\n' +
     'For inputs that are NOT Odoo form field widgets (search bars, filter boxes, custom HTML inputs): `fill -s <selector> -v <text>` sets the value and fires input/change events; add `--enter` to dispatch Enter (required for the Odoo search bar to submit). Standard Odoo form fields → `form -o edit`.\n' +

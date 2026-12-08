@@ -608,12 +608,13 @@
       "value": "Los valores de campo a establecer (para la operación edit)"
     },
     "definition": "Interactuar con el formulario actual (get, edit, save, highlight, clear)",
-    "detail": "get: devuelve los valores actuales en memoria de los campos indicados. edit: establece valores en el registro en memoria del formulario abierto (ejecuta onchanges, no guarda). save: persiste el registro del formulario en la base de datos. highlight: marca visualmente un campo, activando su pestaña si está oculto. clear: elimina los resaltados (todos o solo -f si se indica).",
+    "detail": "get: devuelve los valores actuales en memoria de los campos indicados. edit: establece valores en el registro en memoria del formulario abierto (ejecuta onchanges, no guarda); rechaza los campos de solo lectura en el formulario. save: persiste el registro del formulario en la base de datos. highlight: marca visualmente un campo, activando su pestaña si está oculto. clear: elimina los resaltados (todos o solo -f si se indica).",
     "error": {
       "fieldNotFound": "No se encontró el campo '{{field}}' en la vista actual",
       "fieldRequired": "Se requiere un nombre de campo para la operación highlight",
       "fieldsRequired": "Se requiere al menos un nombre de campo para la operación get (usa -f [campo1, campo2])",
       "noFormView": "No se encontró un formulario editable en la página actual",
+      "readonlyFields": "Campo(s) de solo lectura en el formulario actual: {{fields}}. Están bloqueados en el estado actual del documento y no se pueden editar desde el formulario. Cambiarlos en la base de datos (\"write\") se salta ese bloqueo y debe pedirse expresamente.",
       "valuesRequired": "Se requiere un diccionario de valores para la operación edit (usa -v {campo: valor, ...})"
     },
     "result": {
@@ -709,7 +710,7 @@
       "none": "No se encontraron botones en la vista actual"
     },
     "definition": "Inspeccionar los elementos interactivos de la página actual",
-    "detail": "Lista los elementos del tipo indicado junto con el comando de terminal para interactuar con cada uno. Para uso con LLM: llama primero a inspect y después usa los comandos generados.\nCuando hay un diálogo modal abierto, todos los tipos siguientes se aplican a él en lugar de a la página de fondo.\nTipos:\n  page (por defecto) — resumen del contexto: modelo, id del registro, tipo de vista, id de acción, número de elementos, estado del modal\n  button — todos los botones con un comando \"click\" listo para usar\n  field — campos de formulario de Odoo con un comando \"form\"\n  tab — pestañas del notebook con un comando \"click\"\n  menu — elementos del menú superior con un comando \"click\"\n  statusbar — botones de estado del flujo de trabajo con un comando \"click\"\n  view — selector de vistas (lista/kanban/formulario/…) con un comando \"click\"\n  dialog — botones y campos del diálogo abierto actualmente\n  breadcrumb — enlaces de navegación hacia atrás con un comando \"click\"\n  record — valores de los campos del registro de formulario actual (en memoria)\n  list — filas visibles de la vista de lista actual con un comando \"view\" por fila",
+    "detail": "Lista los elementos del tipo indicado junto con el comando de terminal para interactuar con cada uno. Para uso con LLM: llama primero a inspect y después usa los comandos generados.\nCuando hay un diálogo modal abierto, todos los tipos siguientes se aplican a él en lugar de a la página de fondo.\nTipos:\n  page (por defecto) — resumen del contexto: modelo, id del registro, tipo de vista, id de acción, número de elementos, estado del modal\n  button — todos los botones con un comando \"click\" listo para usar\n  field — campos de formulario de Odoo con un comando \"form\"; SL = solo lectura en el formulario actual (p. ej. bloqueado por el estado del documento), no editable desde la interfaz\n  tab — pestañas del notebook con un comando \"click\"\n  menu — elementos del menú superior con un comando \"click\"\n  statusbar — botones de estado del flujo de trabajo con un comando \"click\"\n  view — selector de vistas (lista/kanban/formulario/…) con un comando \"click\"\n  dialog — botones y campos del diálogo abierto actualmente\n  breadcrumb — enlaces de navegación hacia atrás con un comando \"click\"\n  record — valores de los campos del registro de formulario actual (en memoria)\n  list — filas visibles de la vista de lista actual con un comando \"view\" por fila",
     "dialog": {
       "buttons": "<em>Botones:</em>",
       "fields": "<em>Campos:</em>",
@@ -761,6 +762,7 @@
       "label": "Etiqueta",
       "name": "Campo",
       "preview": "Valores de celda (campo: valor)",
+      "readonly": "SL",
       "required": "Req",
       "text": "Texto",
       "type": "Tipo",

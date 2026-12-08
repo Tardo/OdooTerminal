@@ -487,6 +487,11 @@ function watchHover() {
     if (!(target instanceof Element)) {
       return;
     }
+    // The watchdog's own widget (orb + history bubble, role=button) is not part of the page.
+    if (target.closest('#terminal_watchdog') !== null) {
+      clear();
+      return;
+    }
     const el = target.closest(HOVER_SELECTOR);
     if (el === null || typeof el === 'undefined' || el === hoverEl) {
       return;

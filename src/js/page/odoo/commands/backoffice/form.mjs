@@ -6,6 +6,7 @@ import i18n from 'i18next';
 import {highlightFormFields, clearFormFieldHighlights, activateNotebookPath} from '@odoo/utils/highlight_form_field';
 import {getFormViewArch, findFieldNotebookPath} from '@odoo/utils/get_form_view_arch';
 import getFormRecord from '@odoo/utils/get_form_record';
+import getFieldWidgetsInfo from '@odoo/utils/get_field_widgets_info';
 import {ARG} from '@tardo/trash/constants';
 import type {CMDCallbackArgs, CMDCallbackContext, CMDDef} from '@tardo/trash/interpreter';
 import type Terminal from '@terminal/terminal';
@@ -51,6 +52,23 @@ async function cmdForm(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallback
         i18n.t('cmdForm.error.noFormView', 'No editable form view found in the current page'),
       );
       return;
+    }
+    // Same rule as a human on this screen: read-only fields (state locks, readonly attrs) are not
+    // editable, and Odoo would drop them on save anyway. Refuse the whole edit, nothing applied.
+    const root = document.body;
+    const locked = (root ? getFieldWidgetsInfo(root) : [])
+      // $FlowFixMe[incompatible-call]
+      .filter(f => f.readonly && Object.hasOwn(values, f.name))
+      .map(f => f.name);
+    if (locked.length > 0) {
+      // Thrown, not printed: the AI agent only receives thrown errors as a failed command.
+      throw new Error(
+        i18n.t(
+          'cmdForm.error.readonlyFields',
+          'Read-only field(s) in the current form: {{fields}}. They are locked in the current document status and cannot be edited from the form. Changing them in the database ("write") bypasses that lock and must be requested explicitly.',
+          {fields: locked.join(', ')},
+        ),
+      );
     }
     // $FlowFixMe[incompatible-variance]
     await adapter.update(values, await this.getContext());
@@ -117,7 +135,7 @@ export default function (): Partial<CMDDef> {
     unsafe: true,
     detail: i18n.t(
       'cmdForm.detail',
-      'get: returns in-memory field values. edit: sets field values in the open form in-memory record (fires onchanges, does not save). save: persists the current form record to the database. highlight: visually marks a field, activating its notebook tab if needed. clear: removes highlights (all fields, or just -f if given).',
+      'get: returns in-memory field values. edit: sets field values in the open form in-memory record (fires onchanges, does not save); refuses fields that are read-only in the form. save: persists the current form record to the database. highlight: visually marks a field, activating its notebook tab if needed. clear: removes highlights (all fields, or just -f if given).',
     ),
     args: [
       [

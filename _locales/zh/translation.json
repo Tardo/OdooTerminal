@@ -608,12 +608,13 @@
       "value": "要设置的字段值（用于 edit 操作）"
     },
     "definition": "与当前表单视图交互（get、edit、save、highlight、clear）",
-    "detail": "get：返回内存中的字段值。edit：在打开的表单内存记录中设置字段值（触发 onchange，不保存）。save：将当前表单记录持久化到数据库。highlight：视觉标记字段，必要时激活其笔记本标签页。clear：移除高亮（所有字段，或仅 -f 指定的字段）。",
+    "detail": "get：返回内存中的字段值。edit：在打开的表单内存记录中设置字段值（触发 onchange，不保存）；拒绝表单中的只读字段。save：将当前表单记录持久化到数据库。highlight：视觉标记字段，必要时激活其笔记本标签页。clear：移除高亮（所有字段，或仅 -f 指定的字段）。",
     "error": {
       "fieldNotFound": "在当前视图中未找到表单字段 '{{field}}'",
       "fieldRequired": "highlight 操作需要字段名称",
       "fieldsRequired": "get 操作需要至少一个字段名称（使用 -f [field1, field2]）",
       "noFormView": "在当前页面中未找到可编辑的表单视图",
+      "readonlyFields": "当前表单中的只读字段：{{fields}}。它们在当前单据状态下被锁定，无法在表单中编辑。在数据库中修改（\"write\"）会绕过该锁定，必须明确要求。",
       "valuesRequired": "edit 操作需要值字典（使用 -v {field: value, ...}）"
     },
     "result": {
@@ -709,7 +710,7 @@
       "none": "当前视图中未找到按钮"
     },
     "definition": "检查当前页面上的交互元素",
-    "detail": "列出指定类型的元素，并给出与每个元素交互的终端命令。供 LLM 使用：先调用 inspect，再使用生成的命令。\n当模态对话框打开时，下列所有类型都作用于该对话框，而不是背景页面。\n类型：\n  page（默认）— 上下文概览：模型、记录 ID、视图类型、动作 ID、元素数量、模态状态\n  button — 所有按钮，附带可直接使用的“click”命令\n  field — Odoo 表单字段，附带“form”命令\n  tab — notebook 标签页，附带“click”命令\n  menu — 顶部导航栏菜单项，附带“click”命令\n  statusbar — 工作流状态按钮，附带“click”命令\n  view — 视图切换器（列表/看板/表单/…），附带“click”命令\n  dialog — 当前打开的对话框中的按钮和字段\n  breadcrumb — 返回导航链接，附带“click”命令\n  record — 当前表单记录的字段值（内存中）\n  list — 当前列表视图中的可见行，每行附带“view”命令",
+    "detail": "列出指定类型的元素，并给出与每个元素交互的终端命令。供 LLM 使用：先调用 inspect，再使用生成的命令。\n当模态对话框打开时，下列所有类型都作用于该对话框，而不是背景页面。\n类型：\n  page（默认）— 上下文概览：模型、记录 ID、视图类型、动作 ID、元素数量、模态状态\n  button — 所有按钮，附带可直接使用的“click”命令\n  field — Odoo 表单字段，附带“form”命令；只读 = 在当前表单中为只读（例如被单据状态锁定），无法在界面中编辑\n  tab — notebook 标签页，附带“click”命令\n  menu — 顶部导航栏菜单项，附带“click”命令\n  statusbar — 工作流状态按钮，附带“click”命令\n  view — 视图切换器（列表/看板/表单/…），附带“click”命令\n  dialog — 当前打开的对话框中的按钮和字段\n  breadcrumb — 返回导航链接，附带“click”命令\n  record — 当前表单记录的字段值（内存中）\n  list — 当前列表视图中的可见行，每行附带“view”命令",
     "dialog": {
       "buttons": "<em>按钮：</em>",
       "fields": "<em>字段：</em>",
@@ -761,6 +762,7 @@
       "label": "标签",
       "name": "字段",
       "preview": "单元格值（字段: 值）",
+      "readonly": "只读",
       "required": "必填",
       "text": "文本",
       "type": "类型",

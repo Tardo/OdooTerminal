@@ -98,7 +98,7 @@ function buttonClickRecipe(el: Element, allButtons: $ReadOnlyArray<Element>): st
 }
 
 type ButtonInfo = {index: number, text: string, name: string, disabled: boolean, click_cmd: string};
-type FieldInfo = {name: string, label: string, type: string, required: boolean, form_cmd: string};
+type FieldInfo = {name: string, label: string, type: string, required: boolean, readonly: boolean, form_cmd: string};
 type TabInfo = {index: number, label: string, active: boolean, click_cmd: string};
 type MenuInfo = {index: number, text: string, click_cmd: string};
 type StatusbarInfo = {index: number, value: string, label: string, current: boolean, disabled: boolean, click_cmd: string};
@@ -511,9 +511,10 @@ async function cmdInspect(kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Pro
         i18n.t('cmdInspect.table.label', 'Label'),
         i18n.t('cmdInspect.table.type', 'Type'),
         i18n.t('cmdInspect.table.required', 'Req'),
+        i18n.t('cmdInspect.table.readonly', 'RO'),
         i18n.t('cmdInspect.table.formCmd', 'form command'),
       ],
-      items.map(f => [f.name, f.label, f.type, f.required ? '✓' : '', f.form_cmd]),
+      items.map(f => [f.name, f.label, f.type, f.required ? '✓' : '', f.readonly ? '✓' : '', f.form_cmd]),
       '',
     );
     return items;
@@ -634,9 +635,10 @@ async function cmdInspect(kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Pro
           i18n.t('cmdInspect.table.label', 'Label'),
           i18n.t('cmdInspect.table.type', 'Type'),
           i18n.t('cmdInspect.table.required', 'Req'),
+          i18n.t('cmdInspect.table.readonly', 'RO'),
           i18n.t('cmdInspect.table.formCmd', 'form command'),
         ],
-        info.fields.map(f => [f.name, f.label, f.type, f.required ? '✓' : '', f.form_cmd]),
+        info.fields.map(f => [f.name, f.label, f.type, f.required ? '✓' : '', f.readonly ? '✓' : '', f.form_cmd]),
         '',
       );
     }
@@ -728,7 +730,7 @@ export default function (): Partial<CMDDef> {
       'Types:\n' +
       '  page (default) — context overview: model, record id, view type, action id, element counts, modal state\n' +
       '  button — all buttons with a ready-to-use "click" command\n' +
-      '  field — Odoo form fields with a "form" command\n' +
+      '  field — Odoo form fields with a "form" command; RO = read-only in the current form (e.g. locked by the document state), not editable from the UI\n' +
       '  tab — notebook tabs with a "click" command\n' +
       '  menu — top navbar menu items with a "click" command\n' +
       '  statusbar — workflow state buttons with a "click" command\n' +

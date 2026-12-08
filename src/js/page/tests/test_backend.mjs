@@ -217,6 +217,22 @@ export default class TestBackend extends TerminalTestSuite {
       this.assertNotEqual(phoneInput, null);
       // $FlowFixMe[prop-missing]
       this.assertEqual(phoneInput?.value, 'test-form-edit-555');
+
+      // A field locked in the form (readonly modifier) must not be edited from it.
+      const phoneWidget = document.querySelector('.o_field_widget[name="phone"]');
+      phoneWidget?.classList.add('o_readonly_modifier');
+      let refused = false;
+      try {
+        await this.terminal.execute('form -o edit -v {phone: "test-form-edit-ro"}', false, true);
+      } catch (_err) {
+        refused = true;
+      } finally {
+        phoneWidget?.classList.remove('o_readonly_modifier');
+      }
+      this.assertTrue(refused);
+      const roResult: mixed = await this.terminal.execute('form -o get -f [phone]', false, true);
+      // $FlowFixMe[incompatible-use]
+      this.assertEqual(roResult?.phone, 'test-form-edit-555');
     }
 
     if (odooMajor === 14) {

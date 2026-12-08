@@ -48,7 +48,7 @@ function visibleValue(el: Element): string {
 }
 
 export type WatchdogSnapshot = {
-  fields: Array<{name: string, label: string, type: string, required: boolean, value: string}>,
+  fields: Array<{name: string, label: string, type: string, required: boolean, readonly: boolean, value: string}>,
   rows: Array<{list: string, row: number, values: {[string]: string}}>,
   missingRequiredLabels: Array<string>,
   limitations: Array<string>,

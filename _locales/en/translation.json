@@ -608,12 +608,13 @@
       "value": "The field values to set (for the edit operation)"
     },
     "definition": "Interact with the current form view (get, edit, save, highlight, clear)",
-    "detail": "get: returns in-memory field values. edit: sets field values in the open form in-memory record (fires onchanges, does not save). save: persists the current form record to the database. highlight: visually marks a field, activating its notebook tab if needed. clear: removes highlights (all fields, or just -f if given).",
+    "detail": "get: returns in-memory field values. edit: sets field values in the open form in-memory record (fires onchanges, does not save); refuses fields that are read-only in the form. save: persists the current form record to the database. highlight: visually marks a field, activating its notebook tab if needed. clear: removes highlights (all fields, or just -f if given).",
     "error": {
       "fieldNotFound": "No form field '{{field}}' found in the current view",
       "fieldRequired": "A field name is required for the highlight operation",
       "fieldsRequired": "At least one field name is required for the get operation (use -f [field1, field2])",
       "noFormView": "No editable form view found in the current page",
+      "readonlyFields": "Read-only field(s) in the current form: {{fields}}. They are locked in the current document status and cannot be edited from the form. Changing them in the database (\"write\") bypasses that lock and must be requested explicitly.",
       "valuesRequired": "Values dict is required for the edit operation (use -v {field: value, ...})"
     },
     "result": {
@@ -709,7 +710,7 @@
       "none": "No buttons found in the current view"
     },
     "definition": "Inspect interactive elements on the current page",
-    "detail": "Lists elements of the given type with the terminal command to interact with each one. For LLM use: call inspect first, then use the generated commands.\nWhen a modal dialog is open, every type below scopes to it instead of the background page.\nTypes:\n  page (default) — context overview: model, record id, view type, action id, element counts, modal state\n  button — all buttons with a ready-to-use \"click\" command\n  field — Odoo form fields with a \"form\" command\n  tab — notebook tabs with a \"click\" command\n  menu — top navbar menu items with a \"click\" command\n  statusbar — workflow state buttons with a \"click\" command\n  view — view switcher (list/kanban/form/…) with a \"click\" command\n  dialog — buttons and fields of the currently open dialog\n  breadcrumb — back-navigation links with a \"click\" command\n  record — current form record field values (in-memory)\n  list — visible rows in the current list view with a \"view\" command per row",
+    "detail": "Lists elements of the given type with the terminal command to interact with each one. For LLM use: call inspect first, then use the generated commands.\nWhen a modal dialog is open, every type below scopes to it instead of the background page.\nTypes:\n  page (default) — context overview: model, record id, view type, action id, element counts, modal state\n  button — all buttons with a ready-to-use \"click\" command\n  field — Odoo form fields with a \"form\" command; RO = read-only in the current form (e.g. locked by the document state), not editable from the UI\n  tab — notebook tabs with a \"click\" command\n  menu — top navbar menu items with a \"click\" command\n  statusbar — workflow state buttons with a \"click\" command\n  view — view switcher (list/kanban/form/…) with a \"click\" command\n  dialog — buttons and fields of the currently open dialog\n  breadcrumb — back-navigation links with a \"click\" command\n  record — current form record field values (in-memory)\n  list — visible rows in the current list view with a \"view\" command per row",
     "dialog": {
       "buttons": "<em>Buttons:</em>",
       "fields": "<em>Fields:</em>",
@@ -761,6 +762,7 @@
       "label": "Label",
       "name": "Field",
       "preview": "Cell values (field: value)",
+      "readonly": "RO",
       "required": "Req",
       "text": "Text",
       "type": "Type",
