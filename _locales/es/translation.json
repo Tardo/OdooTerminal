@@ -172,7 +172,7 @@
         "rejected": "Captura de pantalla rechazada por el usuario."
       },
       "skill": {
-        "alreadyLoaded": "Habilidad ya cargada: {{name}}",
+        "alreadyLoaded": "Habilidad ya cargada: {{name}}. Su contenido está antes en esta conversación.",
         "loading": "[Agente] Cargando habilidad: {{name}}",
         "unknown": "Habilidad no encontrada: {{name}}. Disponibles: {{list}}"
       },

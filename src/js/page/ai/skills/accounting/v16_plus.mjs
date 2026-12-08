@@ -21,14 +21,14 @@ const content: string =
   '- `state`: draft | posted | cancel\n' +
   '- `payment_state`: not_paid | in_payment | paid | partial | reversed | invoicing_legacy\n' +
   '- `invoice_date` · `invoice_date_due` · `date` (accounting date)\n' +
-  '- `amount_untaxed` · `amount_tax` · `amount_total` (company currency) · `amount_residual` (remaining unpaid) · `amount_untaxed_signed` (negative for outbound)\n' +
+  '- `amount_untaxed` · `amount_tax` · `amount_total` · `amount_residual` (remaining unpaid) — document currency; `*_signed` variants (`amount_total_signed`, `amount_residual_signed`…) are in company currency, negative for outbound\n' +
   '- `partner_id` · `journal_id` · `currency_id` (document currency) · `name` (sequence) · `ref` (external reference) · `narration` (notes, HTML)\n' +
   '\n' +
   '## Essential Fields — account.move.line\n' +
   '- `move_id` (parent) · `account_id` · `name` (label) · `debit` · `credit` · `balance` (debit − credit) · `amount_currency`\n' +
   '- `partner_id` · `date_maturity` · `reconciled` · `full_reconcile_id` · `tax_ids` · `quantity` / `price_unit` (product lines)\n' +
   '- `parent_state` — mirrors `account.move.state`; filter posted lines without a join\n' +
-  '- `display_type`: product | line_section | line_note — filter to `product` for real lines\n' +
+  '- `display_type`: product | cogs | tax | rounding | payment_term | line_section | line_note | epd (v17+ adds discount; v20 adds line_subsection, non_deductible_*) — filter to `product` for invoice product lines\n' +
   '\n' +
   '## Account Classification — account.account (v16+)\n' +
   '`user_type_id` is GONE. Use `account_type` (Selection, stored + computed):\n' +
@@ -48,7 +48,7 @@ const content: string =
   '// Partially paid invoices\n' +
   'search account.move -d [["move_type","=","out_invoice"],["state","=","posted"],["payment_state","=","partial"]] -f partner_id,amount_total,amount_residual\n' +
   '// Overdue receivables\n' +
-  'search account.move -d [["move_type","=","out_invoice"],["state","=","posted"],["payment_state","not in",["paid","reversed"]],["invoice_date_due","<","2024-01-01"]] -f partner_id,amount_residual,invoice_date_due\n' +
+  'search account.move -d [["move_type","=","out_invoice"],["state","=","posted"],["payment_state","not in",["paid","reversed"]],["invoice_date_due","<",(now -t date)]] -f partner_id,amount_residual,invoice_date_due\n' +
   '// Income / revenue lines (P&L)\n' +
   'search account.move.line -d [["parent_state","=","posted"],["account_id.account_type","in",["income","income_other"]]] -f account_id,credit,debit,balance\n' +
   '// Expense lines\n' +
@@ -56,7 +56,7 @@ const content: string =
   '// Trial balance — receivable accounts\n' +
   'search account.move.line -d [["parent_state","=","posted"],["account_id.account_type","=","asset_receivable"]] -f account_id,partner_id,debit,credit,balance,date_maturity,reconciled\n' +
   '// Receivable and payable accounts\n' +
-  'search account.account -d [["account_type","in",["asset_receivable","liability_payable"]],["deprecated","=",false]] -f code,name,account_type\n' +
+  'search account.account -d [["account_type","in",["asset_receivable","liability_payable"]]] -f code,name,account_type\n' +
   '// Bank / cash accounts\n' +
   'search account.account -d [["account_type","in",["asset_cash","liability_credit_card"]]] -f code,name,account_type\n' +
   '// Payments\n' +
@@ -78,9 +78,12 @@ const content: string =
   '## Tips\n' +
   '- DO NOT use `user_type_id` in v16+ — it was removed. Use `account_type` directly.\n' +
   '- `parent_state` on lines avoids a join to `account.move` — prefer it.\n' +
-  '- `display_type = product` filters out section/note lines on invoice move.lines.\n' +
-  '- `amount_total` is always in company currency; `amount_currency` holds the document currency amount.\n' +
-  '- For P&L: sum `balance` on `account.move.line` filtering `account_type IN (income, income_other)` minus `(expense, expense_direct_cost, expense_depreciation)`.\n' +
+  '- `display_type = product` keeps only product lines (drops tax, payment term, section/note… lines).\n' +
+  '- Totals on account.move are in document currency (`*_signed` = company currency). On lines, `balance`/`debit`/`credit` are company currency and `amount_currency` is document currency.\n' +
+  '- P&L totals: `read_group` without -g returns one aggregated row — one call per side instead of fetching lines (income balance is negative):\n' +
+  '  `read_group -m account.move.line -f balance -d [["parent_state","=","posted"],["account_id.account_type","in",["income","income_other"]]]; read_group -m account.move.line -f balance -d [["parent_state","=","posted"],["account_id.account_type","in",["expense","expense_direct_cost","expense_depreciation"]]]`\n' +
+  '  Do NOT group by a related path (`-g account_id.account_type`): only v20+ supports it. Per account: `-g account_id`.\n' +
+  '- Archived accounts: `deprecated` (Boolean) up to v18, `active` from v19/v20 — verify with `caf -m account.account -f [deprecated,active]`.\n' +
   '- Bank reconciliation in v16+ uses `account.bank.statement.line` instead of the old `account.bank.statement`.\n';
 
 export default content;

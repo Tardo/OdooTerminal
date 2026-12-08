@@ -91,6 +91,18 @@ const AGENT_TOOLS: Array<AIToolDef> = [
 ];
 
 
+function findLoadedSkills(msgs: Array<AIMessage>): Set<string> {
+  const names: Set<string> = new Set();
+  for (const msg of msgs) {
+    if (typeof msg.content === 'string') continue;
+    for (const block of msg.content) {
+      const m = block.type === 'tool_result' ? /^Skill loaded: (.+)\n/.exec(block.content) : null;
+      if (m) names.add(m[1]);
+    }
+  }
+  return names;
+}
+
 export default async function cmdAIAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Promise<Array<AIMessage>> {
   const run = new AbortController();
   aiRuntime.run = run;
@@ -273,7 +285,9 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
   ];
 
   let currentUserIdx = messages.length - 1;
-  const loadedSkills: Set<string> = new Set();
+  // Skills loaded in earlier turns of this conversation are still in the history (unless
+  // compression dropped them): seed them so the model doesn't pay for the same content twice.
+  const loadedSkills: Set<string> = findLoadedSkills(initialMessages);
   let cmdExecutedCount = 0;
   let cmdSuccessCount = 0;
   let totalPromptTokens = 0;
@@ -545,7 +559,7 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
             list: allSkills.map(s => s.name).join(', '),
           });
         } else if (loadedSkills.has(skillName)) {
-          skillContent = i18n.t('cmdAI.agent.skill.alreadyLoaded', 'Skill already loaded: {{name}}', {name: skillName});
+          skillContent = i18n.t('cmdAI.agent.skill.alreadyLoaded', 'Skill already loaded: {{name}}. Its content is earlier in this conversation.', {name: skillName});
         } else {
           loadedSkills.add(skillName);
           const skillLabel = i18n.t('cmdAI.agent.skill.loading', '[Agent] Loading skill: {{name}}', {name: skillName});
@@ -798,6 +812,9 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
       const compressed = compressHistory(messages, currentUserIdx);
       currentUserIdx = 1;
       messages.splice(0, messages.length, ...compressed);
+      // Compression may drop skill contents: allow reloading those.
+      loadedSkills.clear();
+      for (const name of findLoadedSkills(messages)) loadedSkills.add(name);
       if (aiState.provider === 'anthropic') {
         rollingBreakpointMsgIdx = messages.length - 1;
       }

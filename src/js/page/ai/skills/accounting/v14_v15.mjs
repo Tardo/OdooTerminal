@@ -21,14 +21,14 @@ const content: string =
   '- `state`: draft | posted | cancel\n' +
   '- `payment_state`: not_paid | in_payment | paid | partial | reversed | invoicing_legacy\n' +
   '- `invoice_date` · `invoice_date_due` · `date` (accounting date, synced with invoice_date for invoices)\n' +
-  '- `amount_untaxed` · `amount_tax` · `amount_total` (company currency) · `amount_residual` (remaining unpaid)\n' +
+  '- `amount_untaxed` · `amount_tax` · `amount_total` · `amount_residual` (remaining unpaid) — document currency; `*_signed` variants are in company currency\n' +
   '- `partner_id` · `journal_id` · `currency_id` (document currency) · `name` (sequence) · `ref` (external reference)\n' +
   '\n' +
   '## Essential Fields — account.move.line\n' +
   '- `move_id` (parent) · `account_id` · `name` (label) · `debit` · `credit` · `balance` (debit − credit) · `amount_currency`\n' +
   '- `partner_id` · `date_maturity` · `reconciled` · `full_reconcile_id` · `tax_ids` · `quantity` / `price_unit` (product lines)\n' +
   '- `parent_state` — mirrors `account.move.state`; filter posted lines without a join\n' +
-  '- `display_type` (v15+): product | line_section | line_note — filter to `product` for real lines\n' +
+  '- `display_type`: line_section | line_note, or false for real lines — filter `["display_type","=",false]`. Invoice product lines: also `["exclude_from_invoice_tab","=",false]` (tax/payment term lines are excluded from the tab)\n' +
   '\n' +
   '## Account Classification — account.account\n' +
   '`user_type_id` is a Many2one to `account.account.type`.\n' +
@@ -45,7 +45,7 @@ const content: string =
   '// Partially paid invoices\n' +
   'search account.move -d [["move_type","=","out_invoice"],["state","=","posted"],["payment_state","=","partial"]] -f partner_id,amount_total,amount_residual\n' +
   '// Overdue receivables\n' +
-  'search account.move -d [["move_type","=","out_invoice"],["state","=","posted"],["payment_state","not in",["paid","reversed"]],["invoice_date_due","<","2024-01-01"]] -f partner_id,amount_residual,invoice_date_due\n' +
+  'search account.move -d [["move_type","=","out_invoice"],["state","=","posted"],["payment_state","not in",["paid","reversed"]],["invoice_date_due","<",(now -t date)]] -f partner_id,amount_residual,invoice_date_due\n' +
   '// Income / revenue lines (P&L)\n' +
   'search account.move.line -d [["parent_state","=","posted"],["account_id.internal_group","=","income"]] -f account_id,credit,debit,balance\n' +
   '// Trial balance for expense accounts\n' +
@@ -70,7 +70,7 @@ const content: string =
   '- `move_type` (not `type`) and `payment_state` (not `invoice_payment_state`) in v14+.\n' +
   '- New in v14: `payment_state = partial` (partially paid) and `reversed` (fully reversed by a credit note).\n' +
   '- `parent_state` on `account.move.line` avoids a join on `move_id.state` — prefer it.\n' +
-  '- v15 introduced `display_type` on `account.move.line`; filter `display_type = product` to get only product/amount lines.\n' +
-  '- `amount_total` is always in company currency; `amount_currency` holds the document currency amount.\n';
+  '- There is NO `display_type = product` before v16: real lines have `display_type = false`.\n' +
+  '- Totals on account.move are in document currency (`*_signed` = company currency). On lines, `balance`/`debit`/`credit` are company currency and `amount_currency` is document currency.\n';
 
 export default content;

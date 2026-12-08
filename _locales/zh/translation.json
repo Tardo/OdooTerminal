@@ -172,7 +172,7 @@
         "rejected": "屏幕截图被用户拒绝。"
       },
       "skill": {
-        "alreadyLoaded": "技能已加载：{{name}}",
+        "alreadyLoaded": "技能已加载：{{name}}。其内容在本对话的前面部分。",
         "loading": "[Agent] 正在加载技能：{{name}}",
         "unknown": "技能未找到：{{name}}。可用技能：{{list}}"
       },

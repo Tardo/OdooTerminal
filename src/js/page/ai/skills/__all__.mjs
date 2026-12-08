@@ -5,6 +5,7 @@
 import accountingSkill from './accounting';
 import graphicsSkill from './graphics';
 import instanceSkill from './instance';
+import odooTerminalSkill from './odoo_terminal';
 import trashSyntaxSkill from './trash_syntax';
 
 
@@ -19,6 +20,7 @@ const SKILLS: $ReadOnlyArray<SkillDef> = [
   instanceSkill,
   accountingSkill,
   graphicsSkill,
+  odooTerminalSkill,
 ];
 
 export default SKILLS;

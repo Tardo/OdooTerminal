@@ -13,7 +13,7 @@ function stripHtml(text: string): string {
   return text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function shortArgType(info: ArgInfo): string {
+function shortArgType(info: ArgInfo, brief: boolean): string {
   if ((info.type & ARG.Flag) === ARG.Flag) return 'flag';
   const isList = (info.type & ARG.List) === ARG.List;
   const base = info.type & ~ARG.List;
@@ -31,31 +31,33 @@ function shortArgType(info: ArgInfo): string {
     typeof info.strict_values !== 'undefined' &&
     info.strict_values.length > 0
   ) {
-    t += `(${info.strict_values.join('|')})`;
+    const values = brief && info.strict_values.length > 6 ? [...info.strict_values.slice(0, 6), '…'] : info.strict_values;
+    t += `(${values.join('|')})`;
   }
   return isList ? `[${t}]` : t;
 }
 
-export function buildCommandPrompt(cmd: string, cmd_def: CMDDef): string {
-  let result = `- ${cmd}: ${stripHtml(cmd_def.detail)}\n`;
+// brief: one-line definition (system prompt catalog); full detail stays for `help -c <cmd>`.
+export function buildCommandPrompt(cmd: string, cmd_def: CMDDef, brief: boolean = false): string {
+  let result = `- ${cmd}: ${stripHtml(brief ? cmd_def.definition : cmd_def.detail)}\n`;
   const parts = [];
   for (const arg of cmd_def.args) {
     const info = getArgumentInfo(arg);
     if (info === null) continue;
-    const typeStr = shortArgType(info);
+    const typeStr = shortArgType(info, brief);
     // "-short/long type=default"
     let part = `-${info.names.short}/${info.names.long}`;
     if (typeStr !== 'flag') {
       part += ` ${typeStr}`;
     }
     if (typeof info.default_value !== 'undefined') {
-      if (
-        (info.type & ARG.List) === ARG.List ||
-        (info.type & ARG.Dictionary) === ARG.Dictionary
-      ) {
-        part += `=${JSON.stringify(info.default_value) ?? ''}`;
-      } else {
-        part += `=${new String(info.default_value).toString()}`;
+      const defaultStr =
+        (info.type & ARG.List) === ARG.List || (info.type & ARG.Dictionary) === ARG.Dictionary
+          ? JSON.stringify(info.default_value) ?? ''
+          : new String(info.default_value).toString();
+      // brief: empty or long defaults are noise in the catalog (`help -c` shows them)
+      if (!brief || (defaultStr !== '[]' && defaultStr.length <= 30)) {
+        part += `=${defaultStr}`;
       }
     }
     parts.push(info.is_required ? `<${part}>` : `[${part}]`);
@@ -73,6 +75,12 @@ export function buildCommandPrompt(cmd: string, cmd_def: CMDDef): string {
 // Contains control flow, functions, stdlib catalog, and complete examples.
 export function buildScriptingPrompt(): string {
   return (
+    '=== SYNTAX DETAILS (complements §1–§9 of the main prompt) ===\n' +
+    '  * Reserved keywords: true false null undefined for function return if elif else silent continue break\n' +
+    '  * Comments start at input start or after whitespace, outside strings.\n' +
+    '  * Only own properties are readable; inherited JS/DOM methods are unavailable. Keys must be strings/numbers; __proto__, constructor, prototype are forbidden.\n' +
+    '  * ++/-- also work as statements on elements ($arr[0]++). Inside expressions POSTFIX yields the OLD value, PREFIX the NEW ($i = 5; $a = $i++ → $a == 5, $i == 6) and only on plain variables ($a = $arr[0]++ is an ERROR).\n' +
+    '\n' +
     '=== 10. CONTROL FLOW ===\n' +
     '  * BRACES ARE MANDATORY for all blocks — omitting them is a syntax error.\n' +
     '  if/elif/else:  if ($x == 2) { return "A" } elif ($x == 3) { return "B" } else { return "C" }\n' +
@@ -178,25 +186,33 @@ const CATEGORY_HINTS: {[string]: string} = {
   devtools: 'diagnostics & data tools — introspection, testing, import/export, AI/watchdog config',
   ui: 'UI actions — menu actions, effects, notifications',
   terminal: 'terminal/shell features (aliases, jobs, scripting utilities) — not Odoo data',
-  stdlib: 'array/dict/string/math/time/encoding helpers — already covered by skill "trash-syntax" §12, no need for help',
-  graphics: '2D drawing/canvas (charts, shapes, diagrams) — already covered by skill "graphics", no need for help',
+};
+// Categories fully documented by a skill: no command names, the skill is the source.
+const SKILL_CATEGORIES: {[string]: string} = {
+  stdlib: 'array/dict/string/math/time/encoding helpers — skill "trash-syntax" §12',
+  graphics: '2D drawing/canvas (charts, shapes, diagrams) — skill "graphics"',
 };
 
 export default function(terminal: Terminal): string {
   const cmds = terminal.getShell().getVM().getRegisteredCmds();
   const entries = Object.entries(cmds).filter(([_name, def]) => def.type === FUNCTION_TYPE.Command || def.type === FUNCTION_TYPE.Internal);
   const lines = entries.filter(([_name, def]) => def.category === 'core').map(([name, def]) => {
-    return buildCommandPrompt(name, def);
+    return buildCommandPrompt(name, def, true);
   });
 
-  const otherCategoryCounts: Map<string, number> = new Map();
-  for (const [, def] of entries) {
+  // Names only (no syntax): enough to jump straight to `help -c <cmd>` instead of dumping a category.
+  const otherCategoryCmds: Map<string, Array<string>> = new Map();
+  for (const [name, def] of entries) {
     if (def.category === 'core') continue;
-    otherCategoryCounts.set(def.category, (otherCategoryCounts.get(def.category) ?? 0) + 1);
+    otherCategoryCmds.set(def.category, [...(otherCategoryCmds.get(def.category) ?? []), name]);
   }
-  const otherCategories = [...otherCategoryCounts.entries()]
+  const otherCategories = [...otherCategoryCmds.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([cat, count]) => `  - ${cat} (${count} commands): ${CATEGORY_HINTS[cat] ?? ''}`)
+    .map(([cat, names]) =>
+      cat in SKILL_CATEGORIES
+        ? `  - ${cat}: ${SKILL_CATEGORIES[cat]}`
+        : `  - ${cat} (${CATEGORY_HINTS[cat] ?? ''}): ${names.sort().join(', ')}`,
+    )
     .join('\n');
 
   return (
@@ -229,13 +245,11 @@ export default function(terminal: Terminal): string {
     '"for ($x of ...)" does NOT exist — use "in".\n' +
     '\n' +
     '=== 1. SYNTAX BASICS ===\n' +
-    '  * ";" and newline are equivalent statement separators. Comments: // line   /* block */ — start at input start or after whitespace, outside strings.\n' +
-    '  * Reserved keywords: true false null undefined for function return if elif else silent continue break\n' +
+    '  * ";" and newline are equivalent statement separators. Comments: // line   /* block */\n' +
     '\n' +
     '=== 2. LITERALS ===\n' +
     '  * Numbers: 42  -7  3.14 · Strings: "x" or \'x\' (escapes \\" \\\' \\\\ \\n; unknown escapes kept as-is) · true false null undefined\n' +
     '  * Accessing a missing dict key or array index yields undefined (comparable: $d["nope"] == undefined).\n' +
-    '  * Only own properties are readable; inherited JS/DOM methods are unavailable. Keys must be strings/numbers; __proto__, constructor, prototype are forbidden.\n' +
     '  * Arrays [1, [2, 3], "x"] and dicts {key: "val", num: 42} — nesting allowed.\n' +
     '  * Dict keys can be expressions: {"key" + $suffix: $val}. Subcommands allowed inside literals: {total: (count -m res.partner)}\n' +
     '\n' +
@@ -245,8 +259,7 @@ export default function(terminal: Terminal): string {
     '      WRONG:   $rec = read res.users -i (search -m res.users -f id)[0]["id"]    ← outer not wrapped, nothing captured\n' +
     '      CORRECT: $rec = (read res.users -i (search -m res.users -f id)[0]["id"])\n' +
     '  * Elements: $arr[2] = 42   $obj["key"] = "v"   $arr[1][0] += 5 · compound operators: += -= *= /=\n' +
-    '  * $i++ / ++$i ←→ $i += 1   $i-- / --$i ←→ $i -= 1   (write attached: $i++, NOT $i ++; as a statement also on elements: $arr[0]++)\n' +
-    '    Inside expressions POSTFIX yields the OLD value, PREFIX the NEW ($i = 5; $a = $i++ → $a == 5, $i == 6) and only works on plain variables ($a = $arr[0]++ is an ERROR).\n' +
+    '  * $i++ / ++$i ←→ $i += 1   $i-- / --$i ←→ $i -= 1   (write attached: $i++, NOT $i ++)\n' +
     '\n' +
     '=== 4. OPERATORS ===\n' +
     '  * Arithmetic + - * / % (standard precedence) and unary minus ($a * -$b). Comparison == != > < >= <=. Grouping: (expr).\n' +
@@ -297,13 +310,11 @@ export default function(terminal: Terminal): string {
     '=== AVAILABLE COMMANDS (SYNTAX NOTATION) ===\n' +
     'Notation: <-flag/name type=default> required, [-flag/name type=default] optional; -flag/name means either -flag or --name, never type the slash.\n' +
     'Types: str, num, flag, dict, any, [x]=list of x, str(a|b)=enum\n' +
-    'Core commands — always available, no preloading needed:\n' +
+    'Core commands — always available. Full detail of any command: `help -c <cmd>`.\n' +
     lines.join('\n') +
     '\n\n' +
     '=== OTHER COMMAND CATEGORIES (NOT PRELOADED) ===\n' +
-    'These commands exist and are usable, but their syntax is intentionally not loaded above to save tokens.\n' +
-    'Before using ANY command not in the list above, run `help --category <name>` via run_command to get its exact syntax first — never guess flags.\n' +
-    'A category dump can be long; if you only need ONE command from it, `help -c <cmd>` returns just that one.\n' +
+    'Usable, but their syntax is not loaded. Before the FIRST use of one, run `help -c <cmd>` to get its exact syntax — never guess flags. Several at once in ONE call: `help -c install; help -c depends`.\n' +
     otherCategories + '\n'
   );
 }

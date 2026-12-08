@@ -43,7 +43,7 @@ const content: string =
   '// Vendor bills (all posted states)\n' +
   'search account.invoice -d [["type","=","in_invoice"],["state","in",["open","in_payment","paid"]]] -f name,partner_id,amount_total,residual\n' +
   '// Unpaid invoices (aged receivables)\n' +
-  'search account.invoice -d [["type","=","out_invoice"],["state","=","open"],["date_due","<","2024-01-01"]] -f partner_id,residual,date_due\n' +
+  'search account.invoice -d [["type","=","out_invoice"],["state","=","open"],["date_due","<",(now -t date)]] -f partner_id,residual,date_due\n' +
   '// All invoice lines for a partner\n' +
   'search account.invoice.line -d [["invoice_id.partner_id.name","like","ACME"],["invoice_id.state","!=","cancel"]] -f name,quantity,price_subtotal,account_id\n' +
   '// Receivable accounts\n' +

@@ -88,7 +88,8 @@ let handler: WatchdogStimulus => void = () => {
 };
 
 function notify(stim: WatchdogStimulus) {
-  if (enabled) {
+  // Cursor over the terminal: the user is working there, whatever the page does now is theirs.
+  if (enabled && document.querySelector('#terminal:hover') === null) {
     handler(stim);
   }
 }

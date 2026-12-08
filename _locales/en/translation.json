@@ -172,7 +172,7 @@
         "rejected": "Screenshot rejected by user."
       },
       "skill": {
-        "alreadyLoaded": "Skill already loaded: {{name}}",
+        "alreadyLoaded": "Skill already loaded: {{name}}. Its content is earlier in this conversation.",
         "loading": "[Agent] Loading skill: {{name}}",
         "unknown": "Skill not found: {{name}}. Available: {{list}}"
       },

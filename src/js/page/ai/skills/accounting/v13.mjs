@@ -39,7 +39,7 @@ const content: string =
   '// Unpaid vendor bills\n' +
   'search account.move -d [["type","=","in_invoice"],["state","=","posted"],["invoice_payment_state","!=","paid"]] -f name,partner_id,amount_residual,invoice_date_due\n' +
   '// Overdue receivables\n' +
-  'search account.move -d [["type","=","out_invoice"],["state","=","posted"],["invoice_payment_state","!=","paid"],["invoice_date_due","<","2024-01-01"]] -f partner_id,amount_residual,invoice_date_due\n' +
+  'search account.move -d [["type","=","out_invoice"],["state","=","posted"],["invoice_payment_state","!=","paid"],["invoice_date_due","<",(now -t date)]] -f partner_id,amount_residual,invoice_date_due\n' +
   '// Journal entry lines for posted entries\n' +
   'search account.move.line -d [["parent_state","=","posted"],["move_id.type","=","entry"]] -f account_id,debit,credit,balance,partner_id\n' +
   '// Income lines (P&L approximation)\n' +
