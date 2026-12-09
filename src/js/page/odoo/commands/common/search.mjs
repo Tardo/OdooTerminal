@@ -5,7 +5,7 @@
 import i18n from 'i18next';
 import searchRead from '@odoo/orm/search_read';
 import getFieldsInfo from '@odoo/orm/get_fields_info';
-import {getModelOptions} from './__utils__';
+import {applyActiveRecordDefaults, getModelOptions} from './__utils__';
 // $FlowFixMe[untyped-import]
 import {default as Recordset} from '@terminal/core/recordset';
 import {ARG} from '@tardo/trash/constants';
@@ -14,6 +14,7 @@ import type Terminal from '@odoo/terminal';
 
 const search_buffer = {};
 async function cmdSearchModelRecord(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext) {
+  applyActiveRecordDefaults(kwargs);
   const lines_total = ctx.screen.maxLines - 3;
   const search_all_fields = kwargs.field[0] === '*';
   let fields = kwargs.field;
@@ -139,7 +140,7 @@ export default function (): Partial<CMDDef> {
     options: getModelOptions,
     detail: i18n.t('cmdSearch.detail', 'Launch orm search query'),
     args: [
-      [ARG.String, ['m', 'model'], true, i18n.t('cmdSearch.args.model', 'The model technical name')],
+      [ARG.String, ['m', 'model'], false, i18n.t('cmdSearch.args.model', 'The model technical name (default: active model)')],
       [
         ARG.List | ARG.String,
         ['f', 'field'],

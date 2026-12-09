@@ -101,6 +101,26 @@ Examples:
 - `search $$RMOD`
 - `write $$RMOD $$RID {name: 'The new name'}`
 
+#### + Active record defaults
+
+The `model` and `id` arguments can be omitted: when they are not set, the active model (`$$RMOD`) and the active record
+id (`$$RID`) are used.
+
+| Command                                                               | Defaults to the active record                                                      |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `read`, `write`, `metadata`                                           | `model` and `id`                                                                   |
+| `search`, `count`, `create`, `describe`, `call`, `read_group`, `diff` | `model`                                                                            |
+| `unlink`                                                              | `model` (`id` is always required, to avoid deleting the current record by mistake) |
+
+Examples (with a contact open):
+
+- `read -f name` is the same as `read -m res.partner -i 10 -f name`
+- `write -v {name: 'The new name'}`
+- `search -f name -d [[parent_id, =, $$RID]]`
+
+The `id` is only inferred for the active model: `read -m res.users -f login` fails because `$$RID` belongs to another
+model.
+
 #### + Recordsets
 
 `search`, `read` and `create` commands returns `recordsets`. Can use them to write values with `commit` command.

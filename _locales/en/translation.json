@@ -1,6 +1,12 @@
 {
   "No": "No",
   "Yes": "Yes",
+  "activeRecord": {
+    "error": {
+      "noId": "Required arguments not set! (--id). There is no active record of the model {{model}} to use by default",
+      "noModel": "Required arguments not set! (--model). There is no active model to use by default"
+    }
+  },
   "ai": {
     "mcp": {
       "error": {
@@ -279,7 +285,7 @@
       "argument": "The arguments list",
       "call": "The method name to call",
       "kwarg": "The arguments dictionary",
-      "model": "The model technical name"
+      "model": "The model technical name (default: active model)"
     },
     "definition": "Call model method",
     "detail": "Call model method. Remember: Methods with @api.model decorator doesn't need the id."
@@ -383,7 +389,7 @@
   "cmdCount": {
     "args": {
       "domain": "The domain",
-      "model": "The model technical name",
+      "model": "The model technical name (default: active model)",
       "options": "The options"
     },
     "definition": "Gets number of records from the given model in the selected domain",
@@ -392,7 +398,7 @@
   },
   "cmdCreate": {
     "args": {
-      "model": "The model technical name",
+      "model": "The model technical name (default: active model)",
       "options": "The options",
       "value": "The values to write"
     },
@@ -464,7 +470,7 @@
   },
   "cmdDescribe": {
     "args": {
-      "model": "The model technical name"
+      "model": "The model technical name (default: active model)"
     },
     "definition": "Model profile: count, date range, key fields and selection values",
     "detail": "Returns a combined profile of the model in one shot: total record count, create_date range (oldest→newest), and a table of key fields (required fields, stored relational fields, selection fields with their possible values). Replaces 3–4 separate commands (caf + count + read_group).",
@@ -486,7 +492,7 @@
       "all": "Show all fields, including those that are identical",
       "field": "Fields to compare (default: all non-binary). Use '*' for all.",
       "id": "Two record IDs to compare (e.g. [10, 20])",
-      "model": "The model technical name",
+      "model": "The model technical name (default: active model)",
       "options": "Extra options"
     },
     "definition": "Compare two records field by field",
@@ -904,8 +910,8 @@
   },
   "cmdMetadata": {
     "args": {
-      "id": "The record id",
-      "model": "The record model"
+      "id": "The record id (default: active record)",
+      "model": "The record model (default: active model)"
     },
     "definition": "View record metadata",
     "detail": "Show ORM metadata for a record: create_uid, create_date, write_uid, write_date, noupdate flag, and XML ID.",
@@ -1014,8 +1020,8 @@
   "cmdRead": {
     "args": {
       "field": "The fields to request<br/>Can use '*' to show all fields",
-      "id": "The record id's",
-      "model": "The model technical name",
+      "id": "The record id's (default: active record)",
+      "model": "The model technical name (default: active model)",
       "options": "The options",
       "readBinary": "Don't filter binary fields"
     },
@@ -1027,7 +1033,7 @@
       "domain": "The domain filter",
       "field": "Fields to aggregate (measures). Omit to get only counts.",
       "groupby": "Fields to group by",
-      "model": "The model technical name"
+      "model": "The model technical name (default: active model)"
     },
     "definition": "Fetch grouped and aggregated data from a model",
     "detail": "Run an ORM read_group on a model and return the aggregated results. Each result row contains the groupby field values, the aggregated measure values, and __count. Use this instead of search when you need sums, counts, or averages per group."
@@ -1091,7 +1097,7 @@
       "domain": "The domain",
       "field": "The field names to request<br/>Can use '*' to show all fields of the model",
       "limit": "The limit of records to request",
-      "model": "The model technical name",
+      "model": "The model technical name (default: active model)",
       "more": "Flag to indicate that show more results",
       "offset": "The offset (from)<br/>Can be zero (no limit)",
       "options": "The options",
@@ -1216,7 +1222,7 @@
   "cmdUnlink": {
     "args": {
       "id": "The record id's",
-      "model": "The model technical name",
+      "model": "The model technical name (default: active model)",
       "options": "The options"
     },
     "definition": "Unlink record",
@@ -1295,8 +1301,8 @@
   },
   "cmdWrite": {
     "args": {
-      "id": "The record id's",
-      "model": "The model technical name",
+      "id": "The record id's (default: active record)",
+      "model": "The model technical name (default: active model)",
       "options": "The options",
       "value": "The values to write"
     },

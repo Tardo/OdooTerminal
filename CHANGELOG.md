@@ -7,6 +7,7 @@ Entry prefixes: `ADD` new feature — `IMP` improvement — `FIX` bug fix — `U
 **16.0.0**
 
 ```
+ADD: Commands 'read', 'write', 'metadata', 'search', 'count', 'create', 'describe', 'call', 'read_group', 'diff' and 'unlink': 'model' (and 'id' for 'read', 'write' and 'metadata') defaults to the active record ($RMOD / $RID) when omitted (issue #157)
 ADD: Options: Trusted Sites. AI, MCP, screenshots, 'copy' and 'paste' need the site to be added there
 
 IMP: Argument format hits in the assistant (thanks to @u0f) (pr #154)
