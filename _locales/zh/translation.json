@@ -1381,6 +1381,9 @@
     }
   },
   "odoo": {
+    "activeRecord": {
+      "new": "{{model}} (new)"
+    },
     "error": {
       "notRoot": "无法找到根对象"
     },

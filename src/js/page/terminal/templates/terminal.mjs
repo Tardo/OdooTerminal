@@ -83,6 +83,13 @@ export default function (): string {
     '</div>' +
     "<div id='terminal_ai_conv_list' class='terminal-ai-conv-list'></div>" +
     '</div>' +
+    "<div class='terminal-header'>" +
+    "<div class='terminal-header-info'>" +
+    "<div class='terminal-prompt-container'><span id='terminal-prompt-main' class='terminal-prompt'></span></div>" +
+    "<div class='terminal-prompt-record-container d-none hidden'><span id='terminal-prompt-info-record'></span></div>" +
+    "<div class='terminal-prompt-container terminal-prompt-info'><span id='terminal-prompt-info-version' class='terminal-prompt-info'></span></div>" +
+    "<div class='terminal-prompt-container terminal-prompt-host-container'><span id='terminal-prompt-info-host' class='terminal-prompt'></span></div>" +
+    '</div>' +
     "<div class='terminal-screen-info-zone'>" +
     "<span class='terminal-screen-running-cmds' id='terminal_running_cmd_count'></span>" +
     "<div class='btn btn-sm btn-dark terminal-screen-icon-debug p-2' role='button' title='" +
@@ -117,6 +124,7 @@ export default function (): string {
     "<span class='terminal-ai-btn-sparkle' aria-hidden='true'>✦</span>" +
     "<span class='terminal-ai-btn-sparkle' aria-hidden='true'>✦</span>" +
     renderIcon('fa-magic') +
+    '</div>' +
     '</div>' +
     '</div>' +
     '</div>'

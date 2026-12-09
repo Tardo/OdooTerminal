@@ -118,6 +118,9 @@ Examples (with a contact open):
 - `write -v {name: 'The new name'}`
 - `search -f name -d [[parent_id, =, $$RID]]`
 
+The active record is shown in the header of the terminal (next to the user, the Odoo version and the database), so you
+can see which record the commands will use.
+
 The `id` is only inferred for the active model: `read -m res.users -f login` fails because `$$RID` belongs to another
 model.
 

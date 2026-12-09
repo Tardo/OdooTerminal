@@ -1,7 +1,7 @@
 /* Copyright  Alexandre Díaz <dev@redneboa.es> */
 /* License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). */
 :root {
-  --terminal-input-height: 25px;
+  --terminal-input-height: 34px;
   --terminal-screen-width: 70%;
   --terminal-screen-width-maximized: 100%;
   --terminal-screen-font: 'Lucida Console', Monaco, monospace;
@@ -41,7 +41,7 @@
   z-index: 1100;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   transition: 200ms;
   transition-timing-function: ease-out;
   height: var(--terminal-screen-height);
@@ -56,6 +56,7 @@
 }
 
 .o_terminal div#terminal_screen {
+  grid-row: 2;
   background-color: color-mix(
     in srgb,
     var(--terminal-color-dark) calc(var(--terminal-screen-opacity) * 100%),
@@ -167,6 +168,10 @@
 }
 .o_terminal div#terminal_screen .line-command::after {
   content: none;
+}
+.o_terminal div#terminal_screen .line-command .terminal-cmd-prompt {
+  color: var(--terminal-color-info);
+  font-weight: bold;
 }
 
 .o_terminal div#terminal_screen .line-text .print-table {
@@ -405,6 +410,7 @@
   border-radius: inherit;
   color: var(--terminal-color-light);
   display: flex;
+  grid-row: 3;
 }
 .o_terminal .terminal-user-input:focus-within {
   border-top-color: var(--terminal-color-info);
@@ -416,7 +422,7 @@
   border-top-color: var(--terminal-color-info);
   opacity: 0.75;
 }
-.o_terminal .terminal-user-input.terminal-input-busy #terminal-prompt-main {
+.o_terminal.terminal-busy #terminal-prompt-main {
   animation: o-terminal-thinking 1.8s ease-in-out infinite;
 }
 
@@ -654,23 +660,31 @@
   object-fit: contain;
 }
 
-.o_terminal .terminal-user-input > .terminal-prompt-container {
-  padding: 2px 8px;
-  max-width: 15%;
+.o_terminal .terminal-prompt-container {
+  align-items: center;
+  border-radius: 4px;
   display: flex;
+  max-width: 16em;
+  padding: 2px 10px;
 }
-.o_terminal .terminal-user-input > .terminal-prompt-container:first-child {
-  border-bottom-left-radius: inherit;
-}
-.o_terminal .terminal-user-input > .terminal-prompt-container.terminal-prompt-host-container {
-  border-bottom-right-radius: inherit;
-}
+/* Question/answer label shown in the input row */
 .o_terminal .terminal-user-input > .terminal-prompt-container.terminal-prompt-interactive {
-  max-width: 30%;
+  align-self: flex-start;
   background-color: var(--terminal-color-primary) !important;
+  border-radius: 0;
   display: block;
+  max-width: 30%;
+  padding: 2px 8px;
   white-space: normal;
   word-break: break-word;
+}
+.o_terminal .terminal-prompt-chevron {
+  align-self: flex-start;
+  color: var(--terminal-color-info);
+  font-weight: bold;
+  line-height: var(--terminal-input-height);
+  padding: 0 4px 0 10px;
+  user-select: none;
 }
 .o_terminal .ot-question-choice {
   color: var(--terminal-color-light);
@@ -685,14 +699,56 @@
 .o_terminal .ot-question-choice:hover {
   color: var(--terminal-color-info);
 }
-.o_terminal .terminal-user-input > .terminal-prompt-container > .terminal-prompt {
+.o_terminal .terminal-prompt-container > .terminal-prompt {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: bold;
 }
 
-.o_terminal .terminal-user-input > .terminal-prompt-info-container > .terminal-prompt-info {
+/* HEADER */
+.o_terminal .terminal-header {
+  align-items: center;
+  background-color: var(--terminal-surface-color);
+  border-bottom: 1px solid var(--terminal-border-color);
+  display: flex;
+  gap: 12px;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 6px 10px;
+}
+.o_terminal .terminal-header-info {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+}
+.o_terminal .terminal-header-info > * {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.o_terminal .terminal-header-info > .terminal-prompt-info {
+  flex-shrink: 0;
+}
+.o_terminal .terminal-prompt-record-container {
+  align-items: center;
+  background-color: var(--terminal-color-dark);
+  border-radius: 4px;
+  color: var(--terminal-color-info);
+  display: flex;
+  max-width: 24em;
+  padding: 2px 10px;
+}
+.o_terminal .terminal-prompt-record-container.d-none,
+.o_terminal .terminal-prompt-record-container.hidden {
+  display: none;
+}
+.o_terminal .terminal-prompt-record-container > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -791,10 +847,7 @@
 
 .o_terminal .terminal-screen-info-zone {
   margin: 0;
-  position: absolute;
-  right: 1em;
-  top: 0.65em;
-  z-index: 10;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -1139,15 +1192,15 @@
 .o_terminal.terminal-ai-mode .terminal-ai-sidebar {
   display: flex;
   grid-column: 1;
-  grid-row: 1 / 3;
+  grid-row: 2 / 4;
 }
 .o_terminal.terminal-ai-mode div#terminal_screen {
   grid-column: 2;
-  grid-row: 1;
+  grid-row: 2;
 }
 .o_terminal.terminal-ai-mode .terminal-user-input {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 3;
   background-color: color-mix(in srgb, var(--terminal-color-info) 6%, var(--terminal-color-dark));
   border-bottom-left-radius: 0;
 }
@@ -1600,7 +1653,7 @@
 }
 .o_terminal.terminal-ai-mode .terminal-ai-idle-overlay {
   grid-column: 2;
-  grid-row: 1;
+  grid-row: 2;
 }
 .o_terminal.terminal-ai-mode.terminal-ai-no-conv .terminal-ai-idle-overlay {
   display: flex;

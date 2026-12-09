@@ -8,6 +8,7 @@ Entry prefixes: `ADD` new feature — `IMP` improvement — `FIX` bug fix — `U
 
 ```
 ADD: Commands 'read', 'write', 'metadata', 'search', 'count', 'create', 'describe', 'call', 'read_group', 'diff' and 'unlink': 'model' (and 'id' for 'read', 'write' and 'metadata') defaults to the active record ($RMOD / $RID) when omitted (issue #157)
+IMP: Terminal: header bar with the session info (user, active record '$RMOD #$RID', version and database) on the left and the toolbar on the right. The input uses the whole line and the prompt is a chevron (❯)
 ADD: Options: Trusted Sites. AI, MCP, screenshots, 'copy' and 'paste' need the site to be added there
 
 IMP: Argument format hits in the assistant (thanks to @u0f) (pr #154)

@@ -1381,6 +1381,9 @@
     }
   },
   "odoo": {
+    "activeRecord": {
+      "new": "{{model}} (new)"
+    },
     "error": {
       "notRoot": "No se puede encontrar el objeto raíz"
     },

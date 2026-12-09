@@ -387,6 +387,18 @@ export default class TestCommon extends TerminalTestSuite {
     this.assertTrue(failed);
   }
 
+  async test_active_record_prompt() {
+    const getLabel = (): string =>
+      document.querySelector('.o_terminal #terminal-prompt-info-record')?.textContent ?? '';
+    await this.terminal.doShow();
+    await this.terminal.execute('view res.partner 7', false, true);
+    await asyncSleep(3500);
+    this.assertEqual(getLabel(), 'res.partner #7');
+    await this.terminal.execute('view res.partner 1', false, true);
+    await asyncSleep(3500);
+    this.assertEqual(getLabel(), 'res.partner #1');
+  }
+
   async test_notify() {
     await this.terminal.execute('notify -m "This is a test!" -t "The Test"', false, true);
     this.assertTrue(this.isNotifyShowed());
