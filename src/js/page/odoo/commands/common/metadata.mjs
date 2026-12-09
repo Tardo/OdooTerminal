@@ -4,7 +4,7 @@
 
 import i18n from 'i18next';
 import callModelMulti from '@odoo/osv/call_model_multi';
-import {getModelOptions} from './__utils__';
+import {applyActiveRecordDefaults, getModelOptions} from './__utils__';
 import renderMetadata from '@odoo/templates/metadata';
 import {ARG} from '@tardo/trash/constants';
 import type {CMDCallbackArgs, CMDCallbackContext, CMDDef} from '@tardo/trash/interpreter';
@@ -12,6 +12,7 @@ import type Terminal from '@odoo/terminal';
 
 
 async function cmdMetadata(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext) {
+  applyActiveRecordDefaults(kwargs, 'single');
   const metadata = (
     await callModelMulti<$ReadOnlyArray<OdooMetadataInfo>>(
       kwargs.model,
@@ -48,8 +49,8 @@ export default function (): Partial<CMDDef> {
     options: getModelOptions,
     detail: i18n.t('cmdMetadata.detail', 'Show ORM metadata for a record: create_uid, create_date, write_uid, write_date, noupdate flag, and XML ID.'),
     args: [
-      [ARG.String, ['m', 'model'], true, i18n.t('cmdMetadata.args.model', 'The record model')],
-      [ARG.Number, ['i', 'id'], true, i18n.t('cmdMetadata.args.id', 'The record id')],
+      [ARG.String, ['m', 'model'], false, i18n.t('cmdMetadata.args.model', 'The record model (default: active model)')],
+      [ARG.Number, ['i', 'id'], false, i18n.t('cmdMetadata.args.id', 'The record id (default: active record)')],
     ],
     example: '-m res.partner -i 1',
   };

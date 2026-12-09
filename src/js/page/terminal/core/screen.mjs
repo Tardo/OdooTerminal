@@ -39,6 +39,8 @@ export type InputInfo = {
   version: string,
   host: string,
   db: string,
+  // Label of the active record (e.g. 'res.partner #10'), empty to hide it
+  record: string,
 };
 
 export type InputMode = 'single' | 'multi';
@@ -74,7 +76,7 @@ export type ScreenOptions = {
   maxLines?: number,
 };
 
-export const PROMPT = '>';
+export const PROMPT = '❯';
 export const LINE_SELECTOR = ':scope > span .print-table tr, :scope > span';
 
 
@@ -87,6 +89,7 @@ export default class Screen {
     version: 'Unknown',
     host: 'Unknown',
     db: '',
+    record: '',
   };
 
   #questions: Array<Question> = [];
@@ -374,6 +377,7 @@ export default class Screen {
       return;
     }
     this.#userInput_el.classList.toggle('terminal-input-busy', busy);
+    this.#container_el.classList.toggle('terminal-busy', busy);
   }
 
   /* PRINT */
@@ -427,7 +431,8 @@ export default class Screen {
   }
 
   printCommand(cmd: string, secured: boolean = false) {
-    this.eprint(secured ? renderPromptCmdHiddenArgs(PROMPT, cmd) : renderPromptCmd(PROMPT, cmd), false, 'line-command');
+    // The templates already encode their content
+    this.print(secured ? renderPromptCmdHiddenArgs(PROMPT, cmd) : renderPromptCmd(PROMPT, cmd), false, 'line-command');
   }
 
   printAttachments(attachments: $ReadOnlyArray<AIAttachment>) {
@@ -564,26 +569,36 @@ export default class Screen {
       return;
     }
     if (Object.hasOwn(this.#input_info, 'username')) {
-      const prompt_el = this.#userInput_el.querySelector('#terminal-prompt-main');
+      const prompt_el = this.#container_el.querySelector('#terminal-prompt-main');
       if (prompt_el) {
         prompt_el.textContent = this.#input_info.username;
         prompt_el.setAttribute('title', this.#input_info.username);
-        // $FlowFixMe[prop-missing]
-        this.#assistant_el.style.bottom = (prompt_el.offsetHeight + 4) + 'px';
+        this.#updateAssistantPosition();
       }
     }
     if (Object.hasOwn(this.#input_info, 'version')) {
-      const info_ver_info = this.#userInput_el.querySelector('#terminal-prompt-info-version');
+      const info_ver_info = this.#container_el.querySelector('#terminal-prompt-info-version');
       if (info_ver_info) {
         info_ver_info.textContent = this.#input_info.version;
         info_ver_info.setAttribute('title', this.#input_info.version);
+      }
+    }
+    if (Object.hasOwn(this.#input_info, 'record')) {
+      const record_el = this.#container_el.querySelector('#terminal-prompt-info-record');
+      const record_container_el = record_el?.parentElement;
+      if (record_el && record_container_el) {
+        const record = this.#input_info.record;
+        record_el.textContent = record;
+        record_el.setAttribute('title', record);
+        record_container_el.classList.toggle('d-none', !record);
+        record_container_el.classList.toggle('hidden', !record);
       }
     }
     if (
       Object.hasOwn(this.#input_info, 'host') &&
       typeof this.#input_info.host !== 'undefined'
     ) {
-      const info_host_el = this.#userInput_el.querySelector('#terminal-prompt-info-host');
+      const info_host_el = this.#container_el.querySelector('#terminal-prompt-info-host');
       if (info_host_el) {
         // Show the active database in the right slot when available, falling
         // back to host. Coloring below still keys off host so per-site colors
@@ -623,6 +638,15 @@ export default class Screen {
     }
   }
 
+  // The command assistant floats right above the input row
+  #updateAssistantPosition() {
+    // Not created yet while the input row is being built
+    if (this.#assistant_el) {
+      // $FlowFixMe[prop-missing]
+      this.#assistant_el.style.bottom = this.#userInput_el.offsetHeight + 4 + 'px';
+    }
+  }
+
   #updateInputMode(mode: InputMode) {
     this.#inputMulti_el.classList.toggle('d-none', mode !== 'multi');
     this.#inputMulti_el.classList.toggle('hidden', mode !== 'multi');
@@ -632,6 +656,7 @@ export default class Screen {
     this.#input_el.classList.toggle('hidden', mode === 'multi');
     this.#shadowInput_el.classList.toggle('d-none', mode === 'multi');
     this.#shadowInput_el.classList.toggle('hidden', mode === 'multi');
+    this.#updateAssistantPosition();
     this.#cleanAssistant();
   }
 
@@ -1023,9 +1048,9 @@ export default class Screen {
   }
 
   #createUserInput(): void {
-    this.#userInput_el = parseHTML(renderUserInput(PROMPT));
+    this.#userInput_el = parseHTML(renderUserInput());
     this.#container_el.append(this.#userInput_el)
-    const elms = this.#userInput_el.querySelectorAll('.terminal-prompt-container');
+    const elms = this.#container_el.querySelectorAll('.terminal-prompt-container');
     if (elms) {
       // $FlowFixMe[incompatible-type]
       this.#promptContainer_els = elms;
@@ -1039,7 +1064,7 @@ export default class Screen {
     } else {
       throw new ElementNotFoundError('.terminal-prompt-container.terminal-prompt-interactive');
     }
-    elm = this.#userInput_el.querySelector('.terminal-prompt-container.terminal-prompt-info');
+    elm = this.#container_el.querySelector('.terminal-prompt-container.terminal-prompt-info');
     if (elm) {
       // $FlowFixMe[incompatible-type]
       this.#promptInfoContainer_el = elm;

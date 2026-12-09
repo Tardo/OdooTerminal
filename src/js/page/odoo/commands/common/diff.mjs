@@ -5,7 +5,7 @@
 import i18n from 'i18next';
 import callModel from '@odoo/osv/call_model';
 import searchRead from '@odoo/orm/search_read';
-import {getModelOptions} from './__utils__';
+import {applyActiveRecordDefaults, getModelOptions} from './__utils__';
 import {ARG} from '@tardo/trash/constants';
 import type {CMDCallbackArgs, CMDCallbackContext, CMDDef} from '@tardo/trash/interpreter';
 import type Terminal from '@odoo/terminal';
@@ -55,6 +55,7 @@ function formatValue(value: mixed, ftype: string): string {
 }
 
 async function cmdDiff(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Promise<DiffResult> {
+  applyActiveRecordDefaults(kwargs);
   // $FlowFixMe[incompatible-use]
   const ids: Array<number> = kwargs.id;
   if (ids.length !== 2) {
@@ -187,7 +188,7 @@ export default function (): Partial<CMDDef> {
       'Fetches two records of the same model and compares every field value. By default shows only fields that differ. Use --all to include matching fields too. Many2one fields are compared by stored ID (not display name) to avoid false positives from renamed related records. Binary fields are excluded.',
     ),
     args: [
-      [ARG.String, ['m', 'model'], true, i18n.t('cmdDiff.args.model', 'The model technical name')],
+      [ARG.String, ['m', 'model'], false, i18n.t('cmdDiff.args.model', 'The model technical name (default: active model)')],
       [ARG.List | ARG.Number, ['i', 'id'], true, i18n.t('cmdDiff.args.id', 'Two record IDs to compare (e.g. [10, 20])')],
       [
         ARG.List | ARG.String,
