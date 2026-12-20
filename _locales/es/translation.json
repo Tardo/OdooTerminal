@@ -144,6 +144,9 @@
         "question": "[Agente] Leer el adjunto {{id}} y enviar su contenido a la IA — ¿Permitir?",
         "rejected": "Acceso al adjunto rechazado por el usuario."
       },
+      "dryRun": {
+        "skipped": "[Agente] Simulación, no ejecutado: <code>{{cmd}}</code>"
+      },
       "error": {
         "emptyResponse": "[Agente] El modelo devolvió una respuesta vacía (sin texto ni llamadas a herramientas). Es probable que el backend o el modelo haya fallado silenciosamente: prueba con otro modelo o revisa los registros del servidor.",
         "noPrompt": "No se proporcionó ningún prompt. Usa: ai agent -p \"tu solicitud\"",
@@ -177,12 +180,13 @@
         "unknown": "Habilidad no encontrada: {{name}}. Disponibles: {{list}}"
       },
       "unsafe": {
-        "question": "[Agente] Comando no seguro: {{cmd}} — ¿Ejecutar?"
+        "questionAll": "[Agente] Comando no seguro: {{cmd}} — ¿Ejecutar? (a = todos en esta tarea)"
       }
     },
     "args": {
       "apiKey": "Clave API para autenticación",
       "attachId": "ID de ir.attachment a poner en cola como adjunto de entrada de la IA (operación attach)",
+      "dryRun": "No ejecutar los comandos que modifican datos, solo listarlos (solo agent)",
       "maxSteps": "Máx. iteraciones del agente (solo agente, por defecto {{DEFAULT_MAX_STEPS}})",
       "maxTokens": "Máximo de tokens de salida por solicitud como límite de seguridad de coste (por defecto {{DEFAULT_MAX_TOKENS}})",
       "model": "Nombre del modelo a usar",
@@ -268,6 +272,20 @@
       "availableCommands": "Comandos disponibles: {{availableCommands}}",
       "maxTimeBetweenKeysInMs": "Máx. tiempo entre teclas (ms): {{maxTimeBetweenKeysInMs}}",
       "reservedPrefixes": "Prefijos de códigos de barras reservados: {{prefixes}}"
+    }
+  },
+  "cmdBench": {
+    "args": {
+      "code": "El código TraSH a ejecutar",
+      "times": "Cuántas veces ejecutarlo"
+    },
+    "definition": "Mide cuánto tarda un comando",
+    "detail": "Ejecuta código TraSH varias veces sin mostrar su salida y muestra el tiempo mínimo, medio, p95 y máximo.",
+    "error": {
+      "times": "El número de ejecuciones debe ser mayor que 0"
+    },
+    "table": {
+      "runs": "Ejecuciones"
     }
   },
   "cmdCaf": {
@@ -404,6 +422,18 @@
     },
     "definition": "Crear un nuevo registro",
     "detail": "Sin -v: abre un formulario vacío para el modelo. Con -v: crea registros directamente en la base de datos y devuelve un Recordset con los nuevos IDs. -v acepta una lista de diccionarios de valores."
+  },
+  "cmdCron": {
+    "args": {
+      "all": "Incluir las inactivas",
+      "id": "Los ids de las acciones planificadas a ejecutar ahora",
+      "name": "Filtrar por nombre"
+    },
+    "definition": "Lista o ejecuta acciones planificadas",
+    "detail": "Sin ids, lista las acciones planificadas (ir.cron) con su próxima ejecución. Con ids, las ejecuta ahora.",
+    "result": {
+      "triggered": "Acción planificada {{id}} ejecutada"
+    }
   },
   "cmdDBList": {
     "args": {
@@ -678,6 +708,23 @@
       "description": "DESCRIPCIÓN",
       "example": "EJEMPLO",
       "name": "NOMBRE"
+    }
+  },
+  "cmdImport": {
+    "aborted": "Cancelado por el usuario. No se ha dado ningún fichero...",
+    "args": {
+      "content": "El contenido CSV",
+      "delimiter": "El delimitador",
+      "model": "El nombre técnico del modelo"
+    },
+    "definition": "Importa registros desde un fichero CSV",
+    "detail": "Crea o actualiza registros con el método 'load' del modelo, como la importación de Odoo. La cabecera del CSV tiene los nombres de los campos (usa 'id' con xmlids para actualizar y 'campo/id' para las relaciones). Sin --content, se pide un fichero.",
+    "error": {
+      "empty": "Nada que importar: el CSV necesita una cabecera y al menos una fila",
+      "failed": "La importación ha fallado: no se ha guardado ningún registro"
+    },
+    "result": {
+      "imported": "{{count}} registros importados en {{model}}"
     }
   },
   "cmdInfo": {
@@ -1018,6 +1065,20 @@
       "unsupported": "This Odoo version does not expose its QWeb templates registry"
     },
     "registered": "Registered: {{names}}"
+  },
+  "cmdRPCLog": {
+    "args": {
+      "operation": "La operación"
+    },
+    "definition": "Registra las llamadas RPC de la página",
+    "detail": "Registra las llamadas a modelos que hace la página (y el terminal) con su tiempo. 'script' las convierte en comandos 'call'. Guarda las últimas {{max}} llamadas.",
+    "result": {
+      "started": "Registrando las llamadas RPC",
+      "stopped": "Registro de RPC detenido"
+    },
+    "table": {
+      "time": "tiempo"
+    }
   },
   "cmdRead": {
     "args": {

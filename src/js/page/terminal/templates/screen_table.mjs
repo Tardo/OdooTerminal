@@ -6,6 +6,7 @@ export default function (
   columns: $ReadOnlyArray<string>,
   rows: $ReadOnlyArray<$ReadOnlyArray<string>>,
   cls?: string,
+  row_cls?: $ReadOnlyArray<string>,
 ): string {
   return (
     `<table class='print-table ${cls || ''}'>` +
@@ -15,7 +16,7 @@ export default function (
     '</tr>' +
     '</thead>' +
     '<tbody>' +
-    `<tr>${rows.map(cells => `<td>${cells.join('</td><td>')}</td>`).join('</tr><tr>')}</tr>` +
+    rows.map((cells, i) => `<tr class='${row_cls?.[i] ?? ''}'><td>${cells.join('</td><td>')}</td></tr>`).join('') +
     '</tbody>' +
     '</table>'
   );

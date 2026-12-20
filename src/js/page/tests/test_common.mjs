@@ -5,6 +5,10 @@
 import getOdooVersion from '@odoo/utils/get_odoo_version';
 import asyncSleep from '@terminal/utils/async_sleep';
 import uniqueId from '@common/utils/unique_id';
+import csvParse from '@terminal/utils/csv_parse';
+import csvStringify from '@terminal/utils/csv';
+import {benchStats} from '@odoo/commands/common/bench';
+import {toTraSH} from '@odoo/commands/common/rpclog';
 import TerminalTestSuite from './tests';
 
 export default class TestCommon extends TerminalTestSuite {
@@ -186,6 +190,81 @@ export default class TestCommon extends TerminalTestSuite {
     res = await this.terminal.execute('cam -m res.partner -o read', false, true);
     this.assertTrue(res);
   }
+
+  async test_cron() {
+    const res = await this.terminal.execute('cron -a', false, false);
+    this.assertNotEmpty(res);
+    // Cells escaped only once: dates must not show '&#45;'
+    await new Promise(resolve => window.requestAnimationFrame(resolve));
+    this.assertFalse(this.terminal.screen.getContent().includes('&amp;#'));
+  }
+
+  async test_bench() {
+    const res = await this.terminal.execute('bench -c "now" -n 3', false, true);
+    this.assertTrue(res.min <= res.max);
+    const times = Array.from({length: 20}, (_, i) => 20 - i);
+    this.assertEqual(JSON.stringify(benchStats(times)), JSON.stringify({min: 1, max: 20, avg: 10.5, p95: 19}));
+    this.assertEqual(JSON.stringify(benchStats([7])), JSON.stringify({min: 7, max: 7, avg: 7, p95: 7}));
+  }
+
+  async test_import() {
+    const name = uniqueId('Import Test #');
+    const ids = await this.terminal.execute(`import -m res.partner -c ${JSON.stringify(`name\n${name}`)}`, false, true);
+    this.assertEqual(ids.length, 1);
+    const count = await this.terminal.execute(`count -m res.partner -d [['name', '=', '${name}']]`, false, true);
+    this.assertEqual(count, 1);
+  }
+
+  async test_csv_parse() {
+    this.assertEqual(
+      JSON.stringify(csvParse('name,note\n"Doe, John","say ""hi""\nbye"\r\nAnn,\n')),
+      JSON.stringify([
+        ['name', 'note'],
+        ['Doe, John', 'say "hi"\nbye'],
+        ['Ann', ''],
+      ]),
+    );
+    // Reads what the writer writes
+    const items: Array<{[string]: mixed}> = [
+      {a: 'x;y', b: 'q"z'},
+      {a: '1', b: 'line\nbreak'},
+    ];
+    this.assertEqual(
+      JSON.stringify(csvParse(csvStringify(items, true, ';'), ';')),
+      JSON.stringify([
+        ['a', 'b'],
+        ['x;y', 'q"z'],
+        ['1', 'line\nbreak'],
+      ]),
+    );
+  }
+
+  async test_rpclog() {
+    await this.terminal.execute('rpclog -o clear', false, true);
+    await this.terminal.execute('rpclog -o start', false, true);
+    await this.terminal.execute('search -m res.partner -f name -d [["id", "=", 1]]', false, true);
+    await this.terminal.execute('rpclog -o stop', false, true);
+    const log = await this.terminal.execute('rpclog', false, true);
+    this.assertTrue(log.some(entry => entry.model === 'res.partner'));
+    const script = await this.terminal.execute('rpclog -o script', false, true);
+    this.assertTrue(script.includes('call -m res.partner'));
+    // Drops the context and the empty kwargs
+    this.assertEqual(
+      toTraSH([
+        {
+          model: 'res.partner',
+          method: 'read',
+          args: [[1], ['name']],
+          kwargs: {context: {lang: 'es'}},
+          ms: 1,
+          error: false,
+        },
+        {model: 'res.users', method: 'search', args: [[]], kwargs: {limit: 2, context: {}}, ms: 1, error: false},
+      ]),
+      'call -m res.partner -c read -a [[1],["name"]]\ncall -m res.users -c search -a [[]] -k {"limit":2}',
+    );
+  }
+
 
   async test_lastseen() {
     // Only test that can be called

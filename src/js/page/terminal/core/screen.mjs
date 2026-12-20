@@ -506,8 +506,13 @@ export default class Screen {
     this.#print(error_msg, 'error_message');
   }
 
-  printTable(columns: $ReadOnlyArray<string>, rows: $ReadOnlyArray<$ReadOnlyArray<string>>, cls: string) {
-    this.print(renderTable(columns, rows.map(cells => cells.map(cell => formatCellValue(cell ?? ''))), cls));
+  printTable(
+    columns: $ReadOnlyArray<string>,
+    rows: $ReadOnlyArray<$ReadOnlyArray<string>>,
+    cls?: string,
+    row_cls?: $ReadOnlyArray<string>,
+  ) {
+    this.print(renderTable(columns, rows.map(cells => cells.map(cell => formatCellValue(cell ?? ''))), cls, row_cls));
   }
 
   printLive(cls?: string): {update: (html: string) => void, el: HTMLSpanElement} {

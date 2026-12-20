@@ -47,7 +47,14 @@ async function cmdAI(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackCo
       }
       await cmdAIAgent.call(
         this,
-        {prompt, model: kwargs.model, timeout: kwargs.timeout, max_steps: kwargs.max_steps, reasoning: kwargs.reasoning},
+        {
+          prompt,
+          model: kwargs.model,
+          timeout: kwargs.timeout,
+          max_steps: kwargs.max_steps,
+          reasoning: kwargs.reasoning,
+          dry_run: kwargs.dry_run,
+        },
         ctx,
       );
       break;
@@ -167,6 +174,13 @@ export default function (): Partial<CMDDef> {
         false,
         i18n.t('cmdAI.args.maxSteps', `Max agent iterations (agent only, default {{DEFAULT_MAX_STEPS}})`, {DEFAULT_MAX_STEPS}),
         DEFAULT_MAX_STEPS,
+      ],
+      [
+        ARG.Flag,
+        ['dr', 'dry-run'],
+        false,
+        i18n.t('cmdAI.args.dryRun', "Don't run the commands that modify data, only list them (agent only)"),
+        false,
       ],
       // safety options
       [

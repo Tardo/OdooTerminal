@@ -144,6 +144,9 @@
         "question": "[Agent] Read attachment {{id}} and send its content to the AI — Allow?",
         "rejected": "Attachment access rejected by user."
       },
+      "dryRun": {
+        "skipped": "[Agent] Dry-run, not executed: <code>{{cmd}}</code>"
+      },
       "error": {
         "emptyResponse": "[Agent] The model returned an empty response (no text, no tool calls). The backend or model likely failed silently — try a different model or check the server logs.",
         "noPrompt": "No prompt provided. Use: ai agent -p \"your request\"",
@@ -177,12 +180,13 @@
         "unknown": "Skill not found: {{name}}. Available: {{list}}"
       },
       "unsafe": {
-        "question": "[Agent] Unsafe command: {{cmd}} — Execute?"
+        "questionAll": "[Agent] Unsafe command: {{cmd}} — Execute? (a = all for this task)"
       }
     },
     "args": {
       "apiKey": "API key for authentication",
       "attachId": "ir.attachment ID to queue as AI input attachment (attach operation)",
+      "dryRun": "Don't run the commands that modify data, only list them (agent only)",
       "maxSteps": "Max agent iterations (agent only, default {{DEFAULT_MAX_STEPS}})",
       "maxTokens": "Max output tokens per request as a cost safety limit (default {{DEFAULT_MAX_TOKENS}})",
       "model": "Model name to use",
@@ -268,6 +272,20 @@
       "availableCommands": "Available commands: {{availableCommands}}",
       "maxTimeBetweenKeysInMs": "Max. time between keys (ms): {{maxTimeBetweenKeysInMs}}",
       "reservedPrefixes": "Reserved barcode prefixes: {{prefixes}}"
+    }
+  },
+  "cmdBench": {
+    "args": {
+      "code": "The TraSH code to run",
+      "times": "How many times to run it"
+    },
+    "definition": "Measure how long a command takes",
+    "detail": "Run TraSH code several times without printing its output and show the min, average, p95 and max time.",
+    "error": {
+      "times": "The number of runs must be greater than 0"
+    },
+    "table": {
+      "runs": "Runs"
     }
   },
   "cmdCaf": {
@@ -404,6 +422,18 @@
     },
     "definition": "Create new record",
     "detail": "Without -v: opens an empty form view for the model. With -v: creates records directly in the database and returns a Recordset with the new IDs. -v accepts a list of value dicts."
+  },
+  "cmdCron": {
+    "args": {
+      "all": "Include the inactive ones",
+      "id": "The scheduled action ids to run now",
+      "name": "Filter by name"
+    },
+    "definition": "List or run scheduled actions",
+    "detail": "Without ids, list the scheduled actions (ir.cron) with their next execution. With ids, run them now.",
+    "result": {
+      "triggered": "Scheduled action {{id}} executed"
+    }
   },
   "cmdDBList": {
     "args": {
@@ -678,6 +708,23 @@
       "description": "DESCRIPTION",
       "example": "EXAMPLE",
       "name": "NAME"
+    }
+  },
+  "cmdImport": {
+    "aborted": "Aborted by user. No file given...",
+    "args": {
+      "content": "The CSV content",
+      "delimiter": "The delimiter",
+      "model": "The model technical name"
+    },
+    "definition": "Import records from a CSV file",
+    "detail": "Create or update records with the model 'load' method, like the Odoo import. The CSV header has the field names (use 'id' with xmlids to update and 'field/id' for relations). Without --content, a file is requested.",
+    "error": {
+      "empty": "Nothing to import: the CSV needs a header and at least one row",
+      "failed": "Import failed: no record was saved"
+    },
+    "result": {
+      "imported": "{{count}} records imported into {{model}}"
     }
   },
   "cmdInfo": {
@@ -1018,6 +1065,20 @@
       "unsupported": "This Odoo version does not expose its QWeb templates registry"
     },
     "registered": "Registered: {{names}}"
+  },
+  "cmdRPCLog": {
+    "args": {
+      "operation": "The operation"
+    },
+    "definition": "Record the RPC calls of the page",
+    "detail": "Record the model calls made by the page (and the terminal) with their time. 'script' turns them into 'call' commands. Keeps the last {{max}} calls.",
+    "result": {
+      "started": "Recording the RPC calls",
+      "stopped": "RPC recording stopped"
+    },
+    "table": {
+      "time": "time"
+    }
   },
   "cmdRead": {
     "args": {

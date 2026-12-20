@@ -144,6 +144,9 @@
         "question": "[Agent] 读取附件 {{id}} 并将其内容发送给 AI — 允许？",
         "rejected": "附件访问被用户拒绝。"
       },
+      "dryRun": {
+        "skipped": "[Agent] Dry-run, not executed: <code>{{cmd}}</code>"
+      },
       "error": {
         "emptyResponse": "[Agent] 模型返回了空响应（没有文本，也没有工具调用）。后端或模型可能静默失败——请尝试其他模型或检查服务器日志。",
         "noPrompt": "未提供提示词。使用方法：ai agent -p \"your request\"",
@@ -177,12 +180,13 @@
         "unknown": "技能未找到：{{name}}。可用技能：{{list}}"
       },
       "unsafe": {
-        "question": "[Agent] 不安全命令：{{cmd}} — 执行？"
+        "questionAll": "[Agent] Unsafe command: {{cmd}} — Execute? (a = all for this task)"
       }
     },
     "args": {
       "apiKey": "用于认证的 API 密钥",
       "attachId": "ir.attachment ID，用作 AI 输入附件（attach 操作）",
+      "dryRun": "Don't run the commands that modify data, only list them (agent only)",
       "maxSteps": "Agent 最大迭代次数（仅 agent，默认 {{DEFAULT_MAX_STEPS}}）",
       "maxTokens": "每次请求的最大输出 token 数（成本安全限制，默认 {{DEFAULT_MAX_TOKENS}}）",
       "model": "使用的模型名称",
@@ -268,6 +272,20 @@
       "availableCommands": "可用命令：{{availableCommands}}",
       "maxTimeBetweenKeysInMs": "按键间最大时间（毫秒）：{{maxTimeBetweenKeysInMs}}",
       "reservedPrefixes": "保留的条码前缀：{{prefixes}}"
+    }
+  },
+  "cmdBench": {
+    "args": {
+      "code": "The TraSH code to run",
+      "times": "How many times to run it"
+    },
+    "definition": "Measure how long a command takes",
+    "detail": "Run TraSH code several times without printing its output and show the min, average, p95 and max time.",
+    "error": {
+      "times": "The number of runs must be greater than 0"
+    },
+    "table": {
+      "runs": "Runs"
     }
   },
   "cmdCaf": {
@@ -404,6 +422,18 @@
     },
     "definition": "创建新记录",
     "detail": "不带 -v：打开模型的空白表单视图。带 -v：直接在数据库中创建记录并返回包含新 ID 的 Recordset。-v 接受值字典列表。"
+  },
+  "cmdCron": {
+    "args": {
+      "all": "Include the inactive ones",
+      "id": "The scheduled action ids to run now",
+      "name": "Filter by name"
+    },
+    "definition": "List or run scheduled actions",
+    "detail": "Without ids, list the scheduled actions (ir.cron) with their next execution. With ids, run them now.",
+    "result": {
+      "triggered": "Scheduled action {{id}} executed"
+    }
   },
   "cmdDBList": {
     "args": {
@@ -678,6 +708,23 @@
       "description": "描述",
       "example": "示例",
       "name": "名称"
+    }
+  },
+  "cmdImport": {
+    "aborted": "Aborted by user. No file given...",
+    "args": {
+      "content": "The CSV content",
+      "delimiter": "The delimiter",
+      "model": "The model technical name"
+    },
+    "definition": "Import records from a CSV file",
+    "detail": "Create or update records with the model 'load' method, like the Odoo import. The CSV header has the field names (use 'id' with xmlids to update and 'field/id' for relations). Without --content, a file is requested.",
+    "error": {
+      "empty": "Nothing to import: the CSV needs a header and at least one row",
+      "failed": "Import failed: no record was saved"
+    },
+    "result": {
+      "imported": "{{count}} records imported into {{model}}"
     }
   },
   "cmdInfo": {
@@ -1018,6 +1065,20 @@
       "unsupported": "This Odoo version does not expose its QWeb templates registry"
     },
     "registered": "Registered: {{names}}"
+  },
+  "cmdRPCLog": {
+    "args": {
+      "operation": "The operation"
+    },
+    "definition": "Record the RPC calls of the page",
+    "detail": "Record the model calls made by the page (and the terminal) with their time. 'script' turns them into 'call' commands. Keeps the last {{max}} calls.",
+    "result": {
+      "started": "Recording the RPC calls",
+      "stopped": "RPC recording stopped"
+    },
+    "table": {
+      "time": "time"
+    }
   },
   "cmdRead": {
     "args": {

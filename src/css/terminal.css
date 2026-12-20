@@ -839,6 +839,9 @@
 .o_terminal .print-table tbody tr:hover {
   background-color: var(--terminal-surface-color);
 }
+.o_terminal .print-table tbody tr.row-inactive {
+  background-color: color-mix(in srgb, var(--terminal-color-danger) 15%, transparent);
+}
 
 .o_terminal .print-table thead th:last-child,
 .o_terminal .print-table tbody td:last-child {

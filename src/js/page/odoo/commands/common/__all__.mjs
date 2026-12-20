@@ -60,6 +60,10 @@ import cmdClick from './click';
 import cmdInspect from './inspect';
 import cmdFill from './fill';
 import cmdOptions from './options';
+import cmdCron from './cron';
+import cmdBench from './bench';
+import cmdImport from './import';
+import cmdRPCLog from './rpclog';
 import type VMachine from '@tardo/trash/vmachine';
 
 export default function (vm: VMachine) {
@@ -121,4 +125,8 @@ export default function (vm: VMachine) {
   vm.registerCommand('inspect', cmdInspect());
   vm.registerCommand('fill', cmdFill());
   vm.registerCommand('options', cmdOptions());
+  vm.registerCommand('cron', cmdCron());
+  vm.registerCommand('bench', cmdBench());
+  vm.registerCommand('import', cmdImport());
+  vm.registerCommand('rpclog', cmdRPCLog());
 }

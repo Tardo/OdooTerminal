@@ -256,13 +256,25 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
   // static parsing of the command string. Confirmed once per command name per
   // task, so a loop over one unsafe command prompts a single time.
   const confirmedUnsafe: Set<string> = new Set();
+  // 'a' approves every unsafe command until the task ends
+  let approveAll = false;
+  // Dry-run: unsafe commands are never executed, only reported
+  const dryRun = kwargs.dry_run === true;
+  let dryRunSkipped = false;
   const unsafeCmdGuard = async (cmdName: string): Promise<boolean> => {
-    if (confirmedUnsafe.has(cmdName)) {
+    if (dryRun) {
+      dryRunSkipped = true;
+      return false;
+    }
+    if (approveAll || confirmedUnsafe.has(cmdName)) {
       return true;
     }
-    const question = i18n.t('cmdAI.agent.unsafe.question', '[Agent] Unsafe command: {{cmd}} — Execute?', {cmd: cmdName});
-    const answer = await ctx.screen.showQuestion(question, ['y', 'n'], 'n');
-    if (answer?.toLowerCase() === 'y') {
+    const question = i18n.t('cmdAI.agent.unsafe.questionAll', '[Agent] Unsafe command: {{cmd}} — Execute? (a = all for this task)', {cmd: cmdName});
+    const answer = (await ctx.screen.showQuestion(question, ['y', 'n', 'a'], 'n'))?.toLowerCase();
+    if (answer === 'a') {
+      approveAll = true;
+    }
+    if (answer === 'y' || answer === 'a') {
       confirmedUnsafe.add(cmdName);
       return true;
     }
@@ -510,6 +522,7 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
 
         let outputStr = '';
         let cmdFailed = false;
+        dryRunSkipped = false;
         this.setUnsafeCmdGuard(unsafeCmdGuard);
         try {
           // $FlowFixMe[incompatible-type]
@@ -539,6 +552,18 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
         const MAX_CMD_OUTPUT_CHARS = 6000;
         if (outputStr.length > MAX_CMD_OUTPUT_CHARS) {
           outputStr = outputStr.slice(0, MAX_CMD_OUTPUT_CHARS) + `\n[output truncated — ${outputStr.length} chars total, showing first ${MAX_CMD_OUTPUT_CHARS}]`;
+        }
+
+        if (dryRunSkipped) {
+          ctx.screen.print(
+            i18n.t('cmdAI.agent.dryRun.skipped', '[Agent] Dry-run, not executed: <code>{{cmd}}</code>', {cmd}),
+            false,
+          );
+          outputStr =
+            'Dry-run: this command modifies data and was NOT executed. Do not retry it; ' +
+            'continue with the rest of the task as if it had worked and list it in your final answer.';
+          // Not a real failure: avoid the "all your commands have failed" nudge
+          cmdSuccessCount++;
         }
 
         toolResults.push({

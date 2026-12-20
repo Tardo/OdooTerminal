@@ -4,6 +4,18 @@ Entry prefixes: `ADD` new feature — `IMP` improvement — `FIX` bug fix — `U
 
 ---
 
+**16.1.0**
+
+```
+ADD: Command 'cron': List the scheduled actions and run them now
+ADD: Command 'import': Import records from a CSV file with the model 'load' method
+ADD: Command 'rpclog': Record the RPC calls of the page and turn them into 'call' commands
+ADD: Command 'bench': Measure how long a command takes (min, avg, p95, max)
+ADD: AI Mode: 'ai agent --dry-run' lists the unsafe commands without running them
+
+IMP: AI Mode: Answer 'a' to approve every unsafe command until the task ends
+```
+
 **16.0.0**
 
 ```
