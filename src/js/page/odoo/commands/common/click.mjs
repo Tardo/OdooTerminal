@@ -35,7 +35,7 @@ async function cmdClick(kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Promi
   let elements: Array<Element> = Array.from(root.querySelectorAll(selector));
 
   // Exclude terminal elements
-  elements = elements.filter(el => el.closest('.o_terminal') === null);
+  elements = elements.filter(el => el.closest('.o_terminal, .terminal-ai-shield') === null);
 
   if (text.length > 0) {
     const lowerText = text.toLowerCase();

@@ -3,6 +3,7 @@
   "Yes": "Yes",
   "activeRecord": {
     "error": {
+      "explicitOnly": "Required arguments not set! ({{args}}). The AI agent must set them explicitly in commands that modify data",
       "noId": "Required arguments not set! (--id). There is no active record of the model {{model}} to use by default",
       "noModel": "Required arguments not set! (--model). There is no active model to use by default"
     }
@@ -221,6 +222,15 @@
       "noSubcommand": "Usage: ai connect|agent|attach|stop ...",
       "unknownOperation": "Unknown operation: {{sub}}",
       "usage": "Usage: ai connect|agent|attach|stop ..."
+    },
+    "shield": {
+      "hint": "Odoo is locked so nothing changes meanwhile. If you unlock it, what you do can alter the result.",
+      "step": "Step {{step}} of {{max}}",
+      "stop": "Stop",
+      "stopping": "Stopping...",
+      "thinking": "Thinking...",
+      "title": "The AI is working",
+      "unlock": "Unlock"
     },
     "stop": {
       "noRequest": "No active AI request to stop."

@@ -43,7 +43,9 @@ the extension is ready to use on the current page.
 
 Some commands are not available on the frontend. Use the `help` command to see what is available in the current context.
 
-The terminal also includes an **AI mode** (autonomous agent) accessible via the AI button in the terminal toolbar.
+The terminal also includes an **AI mode** (autonomous agent) accessible via the AI button in the terminal toolbar. While
+the agent works, Odoo is locked and a panel shows what it is doing. Use _Stop_ to cancel the task or _Unlock_ to keep
+using Odoo.
 
 You can toggle terminal using one of these options:
 
@@ -117,6 +119,8 @@ Examples (with a contact open):
 - `read -f name` is the same as `read -m res.partner -i 10 -f name`
 - `write -v {name: 'The new name'}`
 - `search -f name -d [[parent_id, =, $$RID]]`
+
+The AI agent can't use these defaults in `write`, `create`, `call` and `unlink`: it must set the arguments explicitly.
 
 The active record is shown in the header of the terminal (next to the user, the Odoo version and the database), so you
 can see which record the commands will use.

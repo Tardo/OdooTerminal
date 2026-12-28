@@ -560,6 +560,10 @@ export default class Terminal {
     this.#unsafeCmdGuard = null;
   }
 
+  hasUnsafeCmdGuard(): boolean {
+    return Boolean(this.#unsafeCmdGuard);
+  }
+
   getConfig(): TerminalOptions {
     return this.#config;
   }
@@ -724,7 +728,7 @@ export default class Terminal {
   }
 
   // $FlowFixMe[unclear-type]
-  async executeAll(code: string, store: boolean = true, silent: boolean = false, isolated_frame: boolean = false, update_input: boolean = true): Promise<any> {
+  async executeAll(code: string, store: boolean = true, silent: boolean = false, isolated_frame: boolean = false, update_input: boolean = true, stop_signal?: AbortSignal): Promise<any> {
     if (!silent) {
       this.screen.printCommand(code);
     }
@@ -741,7 +745,7 @@ export default class Terminal {
       cmd_res = await this.#shell.evalAll(code, {
         silent: silent,
         aliases: getStorageLocalItem('terminal_aliases', {}),
-      }, isolated_frame);
+      }, isolated_frame, stop_signal);
     } catch (err) {
       // Computed unconditionally (not just !silent) so silent runs (the AI agent) can also
       // self-correct: err.data becomes a plain-text hint that describeCommandError() surfaces

@@ -213,8 +213,9 @@ export default function getFormRecord(): FormRecordAdapter | null {
         read: fields => {
           // $FlowFixMe[prop-missing]
           const localRecord = widget.model.localData?.[widget.handle];
+          // Unsaved edits live in '_changes'
           // $FlowFixMe[prop-missing]
-          const data: {[string]: mixed} = localRecord?.data ?? {};
+          const data: {[string]: mixed} = {...localRecord?.data, ...localRecord?._changes};
           const result: {[string]: mixed} = {};
           for (const f of fields) {
             result[f] = data[f];

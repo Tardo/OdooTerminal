@@ -9,25 +9,26 @@ export type ActiveModalInfo = {model: string, id: number | void};
 // Odoo 16+: dialogs are rendered via DialogWrapper near the top of the OWL
 // component tree. DialogWrapper receives { subComponent, subProps } where
 // subProps contains the original dialog props (resModel, resId).
+// The views behind the dialog have the same props: only components rendered
+// inside 'dialog_el' are valid.
 // $FlowFixMe[unclear-type]
-function findInOwlTree(component: Object | null, depth: number): ActiveModalInfo | null {
+function findInOwlTree(component: Object | null, dialog_el: Element, depth: number): ActiveModalInfo | null {
   if (!component || depth > 10) {
     return null;
   }
   // $FlowFixMe[prop-missing]
   const props = component.props;
-  if (typeof props?.resModel === 'string') {
-    return {model: props.resModel, id: props.resId};
-  }
   // DialogWrapper pattern
-  if (typeof props?.subProps?.resModel === 'string') {
-    return {model: props.subProps.resModel, id: props.subProps.resId};
+  const info = typeof props?.resModel === 'string' ? props : props?.subProps;
+  // $FlowFixMe[prop-missing]
+  if (typeof info?.resModel === 'string' && dialog_el.contains(component.__owl__?.firstNode?.() ?? null)) {
+    return {model: info.resModel, id: info.resId};
   }
   // $FlowFixMe[prop-missing]
   const children = component.__owl__?.children ?? {};
   for (const child of Object.values(children)) {
     // $FlowFixMe[prop-missing]
-    const result = findInOwlTree(child?.component ?? null, depth + 1);
+    const result = findInOwlTree(child?.component ?? null, dialog_el, depth + 1);
     if (result) {
       return result;
     }
@@ -36,11 +37,16 @@ function findInOwlTree(component: Object | null, depth: number): ActiveModalInfo
 }
 
 function getOwlDialogInfo(): ActiveModalInfo | null {
-  if (!document.querySelector('.o_dialog')) {
-    return null;
-  }
   try {
-    return findInOwlTree(getOdooRoot(), 0);
+    // Odoo 16: the root service is a legacy adapter without the OWL tree
+    const root = odoo?.__WOWL_DEBUG__?.root ?? getOdooRoot();
+    // The last one is on top
+    for (const dialog_el of [...document.querySelectorAll('.o_dialog')].reverse()) {
+      const info = findInOwlTree(root, dialog_el, 0);
+      if (info) {
+        return info;
+      }
+    }
   } catch (_err) {
     // not available
   }

@@ -175,6 +175,12 @@ export default function AIModelsSection({settings, mutate}: any) {
       arr.splice(idx, 1);
       s.ai_models = arr;
     });
+    // Keep the form pointing to the entry being edited
+    if (editIdx === idx) {
+      resetForm();
+    } else if (editIdx !== null && idx < editIdx) {
+      setEditIdx(editIdx - 1);
+    }
   };
 
   useEffect(() => {

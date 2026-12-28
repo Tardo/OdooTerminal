@@ -7,6 +7,8 @@ import MarkdownIt from 'markdown-it';
 import {aiState, aiRuntime} from '@ai/state';
 import {streamRequest} from '@ai/providers';
 import {startRequest, handleAbort} from '@ai/utils/network';
+import showUIShield from '@ai/ui_shield';
+import type {UIShield} from '@ai/ui_shield';
 import buildMainAgentPrompt from '@ai/agents/main';
 import SKILLS from '@ai/skills/__all__';
 import type {SkillDef} from '@ai/skills/__all__';
@@ -106,16 +108,28 @@ function findLoadedSkills(msgs: Array<AIMessage>): Set<string> {
 export default async function cmdAIAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Promise<Array<AIMessage>> {
   const run = new AbortController();
   aiRuntime.run = run;
+  // Nobody has to answer the pending question once stopped
+  run.signal.addEventListener('abort', () => {
+    const question = this.screen.getQuestionActive();
+    if (question) {
+      this.screen.rejectQuestion(question, i18n.t('ai.utils.network.error.aborted', 'Request cancelled.'));
+    }
+  });
+  const shield = showUIShield(() => {
+    run.abort('user');
+    aiRuntime.controller?.abort('user');
+  });
   try {
-    return await runAgent.call(this, kwargs, ctx, run.signal);
+    return await runAgent.call(this, kwargs, ctx, run.signal, shield);
   } finally {
+    shield.remove();
     if (aiRuntime.run === run) {
       aiRuntime.run = null;
     }
   }
 }
 
-async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext, runSignal: AbortSignal): Promise<Array<AIMessage>> {
+async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext, runSignal: AbortSignal, shield: UIShield): Promise<Array<AIMessage>> {
   if (aiState.url === null || aiState.url === undefined) {
     throw new Error(i18n.t('cmdAI.agent.error.notConfigured', 'Not connected. Use "ai connect" first'));
   }
@@ -261,6 +275,22 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
   // Dry-run: unsafe commands are never executed, only reported
   const dryRun = kwargs.dry_run === true;
   let dryRunSkipped = false;
+  const ask = async (question: string, values: $ReadOnlyArray<string>, def_value: string): Promise<?string> => {
+    if (runSignal.aborted) {
+      return def_value;
+    }
+    shield.setAction(question);
+    // Commands like 'view' hide the terminal, and Odoo is locked: the question must be visible
+    await this.doShow();
+    try {
+      return await ctx.screen.showQuestion(question, values, def_value);
+    } catch (err) {
+      if (runSignal.aborted) {
+        return def_value;
+      }
+      throw err;
+    }
+  };
   const unsafeCmdGuard = async (cmdName: string): Promise<boolean> => {
     if (dryRun) {
       dryRunSkipped = true;
@@ -270,7 +300,7 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
       return true;
     }
     const question = i18n.t('cmdAI.agent.unsafe.questionAll', '[Agent] Unsafe command: {{cmd}} — Execute? (a = all for this task)', {cmd: cmdName});
-    const answer = (await ctx.screen.showQuestion(question, ['y', 'n', 'a'], 'n'))?.toLowerCase();
+    const answer = (await ask(question, ['y', 'n', 'a'], 'n'))?.toLowerCase();
     if (answer === 'a') {
       approveAll = true;
     }
@@ -353,6 +383,8 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
       step: pasoNum,
       max: maxSteps,
     });
+    shield.setStep(i18n.t('cmdAI.shield.step', 'Step {{step}} of {{max}}', {step: pasoNum, max: maxSteps}));
+    shield.setAction(i18n.t('cmdAI.shield.thinking', 'Thinking...'));
     const live = ctx.screen.printLive('agent-thinking');
     thinkLive = live;
     live.update(`${thinkingBaseMsg} <span class="agent-elapsed">(0.0s)</span> ${stopLink}`);
@@ -505,6 +537,7 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
       if (tc.name === 'run_command') {
         const cmd = String(tc.input.cmd ?? '').trim();
         const reason = String(tc.input.reason ?? '');
+        shield.setAction(reason ? `${reason}\n${cmd}` : cmd);
 
         if (reason) {
           ctx.screen.print(
@@ -526,7 +559,7 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
         this.setUnsafeCmdGuard(unsafeCmdGuard);
         try {
           // $FlowFixMe[incompatible-type]
-          const result: mixed = await this.executeAll(cmd, false, true, false, false);
+          const result: mixed = await this.executeAll(cmd, false, true, false, false, runSignal);
           if (result !== null && result !== undefined) {
             try {
               const serialized = JSON.stringify(result, stringifyReplacer);
@@ -540,6 +573,8 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
         } catch (err) {
           cmdFailed = true;
           outputStr = describeCommandError(err);
+          // The retry may target other records: ask again
+          confirmedUnsafe.clear();
         } finally {
           this.clearUnsafeCmdGuard();
         }
@@ -609,7 +644,7 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
             '[Agent] Read attachment {{id}} and send its content to the AI — Allow?',
             {id: attachId},
           );
-          const answer = await ctx.screen.showQuestion(question, ['y', 'n'], 'n');
+          const answer = await ask(question, ['y', 'n'], 'n');
           if (answer?.toLowerCase() !== 'y') {
             toolResults.push({
               type: 'tool_result',
@@ -677,7 +712,7 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
         const question = reason
           ? i18n.t('cmdAI.agent.screenshot.questionWithReason', '[Agent] {{reason}} — Take screenshot{{sel}} — Allow?', {reason, sel: selectorLabel})
           : i18n.t('cmdAI.agent.screenshot.question', '[Agent] Take screenshot{{sel}} — Allow?', {sel: selectorLabel});
-        const answer = await ctx.screen.showQuestion(question, ['y', 'n'], 'n');
+        const answer = await ask(question, ['y', 'n'], 'n');
         if (answer?.toLowerCase() !== 'y') {
           toolResults.push({
             type: 'tool_result',
@@ -693,7 +728,8 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
         );
 
         try {
-          const base64 = await captureScreenshot(this, selector);
+          shield.setHidden(true);
+          const base64 = await captureScreenshot(this, selector).finally(() => shield.setHidden(false));
           ctx.screen.printAttachments([{name: 'screenshot.png', media_type: 'image/png', data: base64}]);
           const captureLabel =
             selector !== null
@@ -723,7 +759,7 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
             '[Agent] Wants to use tools from MCP server "{{name}}" ({{url}}) — Allow for this conversation?',
             {name: server.name, url: server.url},
           );
-          const answer = await ctx.screen.showQuestion(question, ['y', 'n'], 'n');
+          const answer = await ask(question, ['y', 'n'], 'n');
           if (answer?.toLowerCase() !== 'y') {
             toolResults.push({
               type: 'tool_result',
@@ -744,6 +780,7 @@ async function runAgent(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbac
           'agent-action',
         );
 
+        shield.setAction(`${server.name}: ${toolName}`);
         const callController = startRequest(server.timeout || 30);
         const abortCall = () => callController.abort('user');
         runSignal.addEventListener('abort', abortCall);

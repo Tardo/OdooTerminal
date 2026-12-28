@@ -2,6 +2,8 @@
 // Copyright  Alexandre Díaz <dev@redneboa.es>
 // License MIT (https://opensource.org/license/mit).
 
+import describeCommandError from '@ai/utils/describe_command_error';
+import doAction from '@odoo/base/do_action';
 import getOdooVersion from '@odoo/utils/get_odoo_version';
 import asyncSleep from '@terminal/utils/async_sleep';
 import uniqueId from '@common/utils/unique_id';
@@ -208,7 +210,7 @@ export default class TestCommon extends TerminalTestSuite {
   }
 
   async test_import() {
-    const name = uniqueId('Import Test #');
+    const name = `${uniqueId('Import Test #')}_${Date.now()}`;
     const ids = await this.terminal.execute(`import -m res.partner -c ${JSON.stringify(`name\n${name}`)}`, false, true);
     this.assertEqual(ids.length, 1);
     const count = await this.terminal.execute(`count -m res.partner -d [['name', '=', '${name}']]`, false, true);
@@ -466,15 +468,91 @@ export default class TestCommon extends TerminalTestSuite {
     this.assertTrue(failed);
   }
 
+  async test_active_record_agent() {
+    // Same call as the agent's 'run_command'
+    const run = (cmd: string) => this.terminal.executeAll(cmd, false, true, false, false);
+    const getRef = async () => (await run('read -m res.partner -i 7 -f ref'))[0].ref;
+    await this.terminal.execute('view res.partner 7', false, true);
+    await asyncSleep(2500);
+    const orig_ref = await getRef();
+    const value = `ref_${Date.now()}`;
+    this.terminal.setUnsafeCmdGuard(async () => true);
+    try {
+      for (const cmd of [
+        `write -v {ref: '${value}'}`,
+        `write -m res.partner -v {ref: '${value}'}`,
+        `write -i 7 -v {ref: '${value}'}`,
+        `create -v {name: '${value}'}`,
+        'call -c search_count -a [[]]',
+        'unlink -i 999999999',
+      ]) {
+        let error = '';
+        try {
+          await run(cmd);
+        } catch (err) {
+          error = describeCommandError(err);
+        }
+        this.assertTrue(error.includes('--model'), cmd);
+      }
+      this.assertEqual(await getRef(), orig_ref);
+      // Read-only commands keep the defaults
+      this.assertEqual((await run('read -f name'))[0].id, 7);
+      await run(`write -m res.partner -i 7 -v {ref: '${value}'}`);
+      this.assertEqual(await getRef(), value);
+    } finally {
+      this.terminal.clearUnsafeCmdGuard();
+    }
+    // Without the agent, the active record is used
+    await run(`write -v {ref: '${String(orig_ref || '')}'}`);
+    this.assertEqual((await getRef()) || '', orig_ref || '');
+  }
+
+  async test_active_record_pager() {
+    const click = (selector: string) => {
+      const elm = document.querySelector(selector);
+      if (elm instanceof HTMLElement) {
+        elm.click();
+      }
+    };
+    const getRID = (): Promise<number> => this.terminal.execute('info --active-id', false, true);
+    await doAction({
+      type: 'ir.actions.act_window',
+      res_model: 'res.partner',
+      views: [[false, 'list'], [false, 'form']],
+      target: 'current',
+    });
+    await asyncSleep(2500);
+    click('.o_data_row .o_data_cell');
+    await asyncSleep(2500);
+    const first_id = await getRID();
+    this.assertTrue(first_id > 0);
+    click('.o_pager_next');
+    await asyncSleep(2500);
+    const next_id = await getRID();
+    this.assertTrue(next_id > 0);
+    this.assertNotEqual(next_id, first_id);
+    // an empty model is not an omitted model
+    let failed = false;
+    try {
+      await this.terminal.execute("count -m ''", false, true);
+    } catch (_err) {
+      failed = true;
+    }
+    this.assertTrue(failed);
+  }
+
   async test_active_record_prompt() {
     const getLabel = (): string =>
       document.querySelector('.o_terminal #terminal-prompt-info-record')?.textContent ?? '';
-    await this.terminal.doShow();
     await this.terminal.execute('view res.partner 7', false, true);
-    await asyncSleep(3500);
+    await asyncSleep(2500);
+    // 'view' hides the terminal
+    await this.terminal.doShow();
     this.assertEqual(getLabel(), 'res.partner #7');
     await this.terminal.execute('view res.partner 1', false, true);
-    await asyncSleep(3500);
+    await asyncSleep(2500);
+    // 'view' hides the terminal
+    await this.terminal.doShow();
     this.assertEqual(getLabel(), 'res.partner #1');
   }
 

@@ -23,6 +23,7 @@ import getSessionInfo from '@odoo/net_utils/get_session_info';
 import {compressHistory} from '@ai/utils/compress_history';
 import {buildMCPToolName, parseJSONRPCBody} from '@ai/mcp/client';
 import {isTrustedOrigin, redactSettings, resolveHeaders} from '@shared/relay_policy';
+import showUIShield, {SHIELD_CLASS} from '@ai/ui_shield';
 import Screen, {LINE_SELECTOR} from '@terminal/core/screen';
 import asyncSleep from '@terminal/utils/async_sleep';
 
@@ -133,6 +134,52 @@ export default class TestRegressions extends TerminalTestSuite {
         this.assertEqual(cmds[name].unsafe, true, name);
       }
     }
+  }
+
+  // Trusted events can't be made from the page: this only checks what must keep working
+  async test_agent_ui_shield() {
+    let stops = 0;
+    let clicks = 0;
+    const btn = document.createElement('button');
+    btn.addEventListener('click', () => {
+      ++clicks;
+    });
+    document.body?.append(btn);
+    const shield = showUIShield(() => {
+      ++stops;
+    });
+    try {
+      shield.setAction('<b>x</b>');
+      this.assertEqual(document.querySelector(`.${SHIELD_CLASS}-action`)?.textContent, '<b>x</b>');
+      btn.click();
+      this.assertEqual(clicks, 1, 'The clicks of the agent must work');
+      const stopBtn = document.querySelector(`.${SHIELD_CLASS}-stop`);
+      if (stopBtn instanceof HTMLElement) stopBtn.click();
+      this.assertEqual(stops, 1);
+    } finally {
+      shield.remove();
+      btn.remove();
+    }
+    this.assertEqual(document.querySelector(`.${SHIELD_CLASS}`), null);
+  }
+
+  async test_agent_stop_script() {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), 300);
+    let error = '';
+    try {
+      await this.terminal.executeAll(
+        'for ($i = 0; $i < 200; $i += 1) { $x = (count -m res.partner) }',
+        false,
+        true,
+        true,
+        false,
+        stop.signal,
+      );
+    } catch (err) {
+      error = err.message;
+    }
+    this.assertEqual(error, 'Execution aborted');
   }
 
   async test_copy_paste(): Promise<void> {

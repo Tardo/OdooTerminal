@@ -153,8 +153,8 @@ export default class Shell {
   }
 
   // $FlowFixMe[unclear-type]
-  async evalAll(code: string, options?: Partial<EvalOptions>, isolated_frame?: boolean = false): Promise<any> {
-    return await this.#evaluate(code, {...options, throwSilentErrors: true}, isolated_frame, true);
+  async evalAll(code: string, options?: Partial<EvalOptions>, isolated_frame?: boolean = false, stop_signal?: AbortSignal): Promise<any> {
+    return await this.#evaluate(code, {...options, throwSilentErrors: true}, isolated_frame, true, stop_signal);
   }
 
   async #evaluate(
@@ -162,22 +162,32 @@ export default class Shell {
     options: Partial<EvalOptions> | void,
     isolated_frame: boolean,
     collect_all: boolean,
+    stop_signal?: AbortSignal,
   ): Promise<mixed> {
     if (typeof code !== 'string') {
       throw new Error('Invalid input!');
     }
     // Preserve identity: nested host calls must share the VM instruction budget.
-    const controller = !options?.signal && this.#executionTimeout > 0 ? new AbortController() : undefined;
+    const controller = !options?.signal && (stop_signal || this.#executionTimeout > 0) ? new AbortController() : undefined;
     const opts: EvalOptions = controller ? {...options, signal: controller.signal} : (options ?? {});
     const parse_info = this.parse(code, {
       isData: opts.isData,
     });
     const root_frame = isolated_frame ? new Frame() : undefined;
-    const timer = controller ? setTimeout(() => controller.abort(), this.#executionTimeout) : undefined;
+    const timer =
+      controller && this.#executionTimeout > 0
+        ? setTimeout(() => controller.abort(), this.#executionTimeout)
+        : undefined;
+    const onStop = () => controller?.abort();
+    if (stop_signal?.aborted) {
+      onStop();
+    }
+    stop_signal?.addEventListener('abort', onStop);
     try {
       return await this.#virtMachine.execute(parse_info, opts, root_frame, collect_all);
     } finally {
       clearTimeout(timer);
+      stop_signal?.removeEventListener('abort', onStop);
     }
   }
 

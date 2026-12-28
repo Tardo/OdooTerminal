@@ -109,7 +109,8 @@ export default class Screen {
   #userInput_el: HTMLElement;
   #promptContainer_els: NodeList<HTMLElement>;
   #interactiveContainer_el: HTMLElement;
-  #promptInfoContainer_el: HTMLElement;
+  // Null in the background screens: they don't have the terminal header
+  #promptInfoContainer_el: HTMLElement | null = null;
   #assistant_el: HTMLElement;
   #assistant_desc_el: HTMLElement;
   #assistant_args_el: HTMLElement;
@@ -619,8 +620,10 @@ export default class Screen {
           container_el.style.backgroundColor = '#adb5bd';
           container_el.style.color = 'black';
         }
-        this.#promptInfoContainer_el.style.backgroundColor = '#828587';
-        this.#promptInfoContainer_el.style.color = 'black';
+        if (this.#promptInfoContainer_el) {
+          this.#promptInfoContainer_el.style.backgroundColor = '#828587';
+          this.#promptInfoContainer_el.style.color = 'black';
+        }
       } else {
         let main_rgb: RGB = [0, 0, 0];
         if (Object.hasOwn(this.#options.inputColors, this.#input_info.host)) {
@@ -637,8 +640,10 @@ export default class Screen {
         const hsl = rgb2hsl(main_rgb);
         hsl[2] = Math.max(hsl[2] - 0.2, 0.0);
         const secondary_rgb = hsl2rgb(hsl);
-        this.#promptInfoContainer_el.style.backgroundColor = `rgb(${secondary_rgb[0]},${secondary_rgb[1]},${secondary_rgb[2]})`
-        this.#promptInfoContainer_el.style.color = getColorGrayValue(secondary_rgb) < 0.5 ? '#000' : '#fff';
+        if (this.#promptInfoContainer_el) {
+          this.#promptInfoContainer_el.style.backgroundColor = `rgb(${secondary_rgb[0]},${secondary_rgb[1]},${secondary_rgb[2]})`;
+          this.#promptInfoContainer_el.style.color = getColorGrayValue(secondary_rgb) < 0.5 ? '#000' : '#fff';
+        }
       }
     }
   }
@@ -1070,12 +1075,7 @@ export default class Screen {
       throw new ElementNotFoundError('.terminal-prompt-container.terminal-prompt-interactive');
     }
     elm = this.#container_el.querySelector('.terminal-prompt-container.terminal-prompt-info');
-    if (elm) {
-      // $FlowFixMe[incompatible-type]
-      this.#promptInfoContainer_el = elm;
-    } else {
-      throw new ElementNotFoundError('.terminal-prompt-container.terminal-prompt-info');
-    }
+    this.#promptInfoContainer_el = elm instanceof HTMLElement ? elm : null;
     elm = this.#userInput_el.querySelector('#terminal_input');
     if (elm) {
       // $FlowFixMe[incompatible-type]

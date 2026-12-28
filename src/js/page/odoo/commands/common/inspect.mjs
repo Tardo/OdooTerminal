@@ -126,7 +126,7 @@ function collectButtons(root: Element): Array<Element> {
   const nodeList = root.querySelectorAll('button');
   const result: Array<Element> = [];
   nodeList.forEach(el => {
-    if (el.closest('.o_terminal') === null) {
+    if (el.closest('.o_terminal, .terminal-ai-shield') === null) {
       result.push(el);
     }
   });
@@ -290,7 +290,7 @@ function inspectBreadcrumb(): $ReadOnlyArray<BreadcrumbInfo> {
   for (const sel of BREADCRUMB_SELECTORS) {
     // $FlowFixMe[prop-missing]
     for (const el of document.querySelectorAll(sel)) {
-      if (!seen.has(el) && el.closest('.o_terminal') === null) {
+      if (!seen.has(el) && el.closest('.o_terminal, .terminal-ai-shield') === null) {
         seen.add(el);
         raw.push(el);
       }
@@ -368,7 +368,7 @@ function inspectPage(root: Element): PageInfo {
   }
 
   // $FlowFixMe[prop-missing]
-  const buttons = Array.from(root.querySelectorAll('button')).filter(el => el.closest('.o_terminal') === null).length;
+  const buttons = Array.from(root.querySelectorAll('button')).filter(el => el.closest('.o_terminal, .terminal-ai-shield') === null).length;
   // $FlowFixMe[prop-missing]
   const fields = root.querySelectorAll('.o_field_widget[name]').length;
   // $FlowFixMe[prop-missing]

@@ -10,7 +10,7 @@ import type {CMDCallbackArgs, CMDCallbackContext, CMDDef} from '@tardo/trash/int
 import type Terminal from '@odoo/terminal';
 
 async function cmdUnlinkModelRecord(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext) {
-  applyActiveRecordDefaults(kwargs);
+  applyActiveRecordDefaults(kwargs, null, this.hasUnsafeCmdGuard());
   return unlinkRecord(kwargs.model, kwargs.id, await this.getContext(), kwargs.options).then(result => {
     ctx.screen.print(
       i18n.t('cmdUnlink.result.success', '{{model}} record deleted successfully', {

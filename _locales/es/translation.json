@@ -3,8 +3,9 @@
   "Yes": "Sí",
   "activeRecord": {
     "error": {
-      "noId": "Required arguments not set! (--id). There is no active record of the model {{model}} to use by default",
-      "noModel": "Required arguments not set! (--model). There is no active model to use by default"
+      "explicitOnly": "¡Faltan argumentos obligatorios! ({{args}}). El agente IA debe indicarlos explícitamente en los comandos que modifican datos",
+      "noId": "¡Faltan argumentos obligatorios! (--id). No hay ningún registro activo del modelo {{model}} para usar por defecto",
+      "noModel": "¡Faltan argumentos obligatorios! (--model). No hay ningún modelo activo para usar por defecto"
     }
   },
   "ai": {
@@ -222,6 +223,15 @@
       "unknownOperation": "Operación desconocida: {{sub}}",
       "usage": "Uso: ai connect|agent|attach|stop ..."
     },
+    "shield": {
+      "hint": "Odoo está bloqueado para que nada cambie mientras tanto. Si lo desbloqueas, lo que hagas puede alterar el resultado.",
+      "step": "Paso {{step}} de {{max}}",
+      "stop": "Detener",
+      "stopping": "Deteniendo...",
+      "thinking": "Pensando...",
+      "title": "La IA está trabajando",
+      "unlock": "Desbloquear"
+    },
     "stop": {
       "noRequest": "No hay ninguna solicitud de IA activa para detener."
     },
@@ -303,7 +313,7 @@
       "argument": "La lista de argumentos",
       "call": "El nombre del método a llamar",
       "kwarg": "El diccionario de argumentos",
-      "model": "El nombre técnico del modelo"
+      "model": "El nombre técnico del modelo (por defecto: modelo activo)"
     },
     "definition": "Llamar a un método de modelo",
     "detail": "Llamar a un método de modelo. Recuerde: los métodos con el decorador @api.model no necesitan pasar el 'id'"
@@ -407,7 +417,7 @@
   "cmdCount": {
     "args": {
       "domain": "El dominio",
-      "model": "El nombre técnico del modelo",
+      "model": "El nombre técnico del modelo (por defecto: modelo activo)",
       "options": "Las opciones"
     },
     "definition": "Obtiene la cantidad de registros del modelo dado en el dominio seleccionado",
@@ -416,7 +426,7 @@
   },
   "cmdCreate": {
     "args": {
-      "model": "El nombre técnico del modelo",
+      "model": "El nombre técnico del modelo (por defecto: modelo activo)",
       "options": "Las opciones",
       "value": "Los valores a escribir"
     },
@@ -500,7 +510,7 @@
   },
   "cmdDescribe": {
     "args": {
-      "model": "El nombre técnico del modelo"
+      "model": "El nombre técnico del modelo (por defecto: modelo activo)"
     },
     "definition": "Perfil del modelo: contador, rango de fechas, campos clave y valores de selección",
     "detail": "Devuelve un perfil combinado del modelo en una sola llamada: total de registros, rango de create_date (más antiguo→más reciente) y tabla de campos clave (requeridos, relacionales almacenados, de selección con sus valores). Reemplaza 3–4 comandos separados (caf + count + read_group).",
@@ -522,7 +532,7 @@
       "all": "Mostrar todos los campos, incluidos los idénticos",
       "field": "Campos a comparar (por defecto: todos los no binarios). Usa '*' para todos.",
       "id": "Dos IDs de registro a comparar (ej. [10, 20])",
-      "model": "El nombre técnico del modelo",
+      "model": "El nombre técnico del modelo (por defecto: modelo activo)",
       "options": "Opciones adicionales"
     },
     "definition": "Comparar dos registros campo a campo",
@@ -959,8 +969,8 @@
   },
   "cmdMetadata": {
     "args": {
-      "id": "El 'id' del registro",
-      "model": "El nombre técnico del modelo"
+      "id": "El 'id' del registro (por defecto: registro activo)",
+      "model": "El nombre técnico del modelo (por defecto: modelo activo)"
     },
     "definition": "Ver metadatos del registro",
     "detail": "Muestra los metadatos ORM de un registro: create_uid, create_date, write_uid, write_date, flag noupdate y XML ID.",
@@ -1083,8 +1093,8 @@
   "cmdRead": {
     "args": {
       "field": "Los campos a solicitar<br/>Puede usar '*' para mostrar todos los campos",
-      "id": "La identificación del registro",
-      "model": "El nombre técnico del modelo",
+      "id": "La identificación del registro (por defecto: registro activo)",
+      "model": "El nombre técnico del modelo (por defecto: modelo activo)",
       "options": "Las opciones",
       "readBinary": "No filtrar campos binarios"
     },
@@ -1096,7 +1106,7 @@
       "domain": "El filtro de dominio",
       "field": "Campos a agregar (medidas). Omitir para obtener solo conteos.",
       "groupby": "Campos para agrupar",
-      "model": "El nombre técnico del modelo"
+      "model": "El nombre técnico del modelo (por defecto: modelo activo)"
     },
     "definition": "Obtener datos agrupados y agregados de un modelo",
     "detail": "Ejecuta un read_group ORM sobre un modelo y devuelve los resultados agregados. Cada fila contiene los valores de los campos de agrupación, los valores de medidas agregadas y __count. Úsalo en lugar de search cuando necesitas sumas, conteos o medias por grupo."
@@ -1160,7 +1170,7 @@
       "domain": "El dominio",
       "field": "Los nombres de los campos a solicitar<br/>Puede usar '*' para mostrar todos los campos del modelo",
       "limit": "El límite de registros a solicitar",
-      "model": "El nombre técnico del modelo",
+      "model": "El nombre técnico del modelo (por defecto: modelo activo)",
       "more": "Marcar para indicar que se muestran más resultados",
       "offset": "El desplazamiento (desde)<br/>Puede ser cero (sin límite)",
       "options": "Las opciones",
@@ -1285,7 +1295,7 @@
   "cmdUnlink": {
     "args": {
       "id": "El 'id' del registro",
-      "model": "El nombre técnico del modelo",
+      "model": "El nombre técnico del modelo (por defecto: modelo activo)",
       "options": "Las opciones"
     },
     "definition": "Eliminar un registro",
@@ -1364,8 +1374,8 @@
   },
   "cmdWrite": {
     "args": {
-      "id": "El 'id' del registro",
-      "model": "El nombre técnico del modelo",
+      "id": "El 'id' del registro (por defecto: registro activo)",
+      "model": "El nombre técnico del modelo (por defecto: modelo activo)",
       "options": "Las opciones",
       "value": "Los valores a escribir"
     },
@@ -1445,7 +1455,7 @@
   },
   "odoo": {
     "activeRecord": {
-      "new": "{{model}} (new)"
+      "new": "{{model}} (nuevo)"
     },
     "error": {
       "notRoot": "No se puede encontrar el objeto raíz"

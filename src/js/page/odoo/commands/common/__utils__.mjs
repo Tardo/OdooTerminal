@@ -51,10 +51,26 @@ export async function getModelOptions(this: Terminal, arg_name: string): Promise
  * @param kwargs The command arguments (modified in place)
  * @param idMode 'list' (the command expects an array of ids), 'single' (the
  *   command expects one id) or null (the 'id' argument isn't inferred)
+ * @param explicitOnly Reject missing arguments instead of filling them. For unsafe
+ *   commands run by the AI agent: the user can navigate to another record between
+ *   the approval and the execution
  */
-export function applyActiveRecordDefaults(kwargs: CMDCallbackArgs, idMode: 'list' | 'single' | null = null): void {
+export function applyActiveRecordDefaults(
+  kwargs: CMDCallbackArgs,
+  idMode: 'list' | 'single' | null = null,
+  explicitOnly: boolean = false,
+): void {
   const activeModel = getActiveModel();
-  const modelGiven = Boolean(kwargs.model);
+  const modelGiven = typeof kwargs.model !== 'undefined';
+  if (explicitOnly && (!modelGiven || (idMode !== null && typeof kwargs.id === 'undefined'))) {
+    throw new Error(
+      i18n.t(
+        'activeRecord.error.explicitOnly',
+        'Required arguments not set! ({{args}}). The AI agent must set them explicitly in commands that modify data',
+        {args: idMode === null ? '--model' : '--model, --id'},
+      ),
+    );
+  }
   if (!modelGiven) {
     if (typeof activeModel !== 'string' || activeModel === '') {
       throw new Error(

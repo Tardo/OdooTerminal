@@ -10,7 +10,7 @@ import type {CMDCallbackArgs, CMDCallbackContext, CMDDef} from '@tardo/trash/int
 import type Terminal from '@odoo/terminal';
 
 async function cmdCallModelMethod(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Promise<mixed> {
-  applyActiveRecordDefaults(kwargs);
+  applyActiveRecordDefaults(kwargs, null, this.hasUnsafeCmdGuard());
   const pkwargs = kwargs.kwarg;
   pkwargs.context ??= await this.getContext();
 

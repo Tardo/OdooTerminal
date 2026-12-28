@@ -38,7 +38,7 @@ async function cmdFill(kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Promis
 
   // $FlowFixMe[prop-missing]
   let elements: Array<Element> = Array.from(root.querySelectorAll(selector));
-  elements = elements.filter(el => el.closest('.o_terminal') === null);
+  elements = elements.filter(el => el.closest('.o_terminal, .terminal-ai-shield') === null);
 
   if (elements.length === 0) {
     ctx.screen.printError(

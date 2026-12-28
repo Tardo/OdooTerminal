@@ -10,7 +10,7 @@ import type {CMDCallbackArgs, CMDCallbackContext, CMDDef} from '@tardo/trash/int
 import type Terminal from '@odoo/terminal';
 
 async function cmdWriteModelRecord(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext) {
-  applyActiveRecordDefaults(kwargs, 'list');
+  applyActiveRecordDefaults(kwargs, 'list', this.hasUnsafeCmdGuard());
   return writeRecord(kwargs.model, kwargs.id, kwargs.value, await this.getContext(), kwargs.options).then(result => {
     ctx.screen.print(
       i18n.t('cmdWrite.result.success', '{{model}} record updated successfully', {

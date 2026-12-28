@@ -28,6 +28,20 @@ export function getActiveId(): number | void {
   if (modalInfo) {
     return modalInfo.id;
   }
-  const activeProps = getOdooRoot()?.actionService?.currentController?.props;
-  return Number(typeof activeProps !== 'undefined' ? activeProps.resId : getUrlInfo('hash', 'id'));
+  const controller = getOdooRoot()?.actionService?.currentController;
+  const activeProps = controller?.props;
+  if (typeof activeProps === 'undefined') {
+    return Number(getUrlInfo('hash', 'id'));
+  }
+  // 'props.resId' is the record the view was opened with: the pager and the 'New' button don't update it
+  const isForm = activeProps.type === 'form';
+  let resId = controller?.currentState?.resId; // Odoo 18+
+  if (typeof resId === 'undefined') {
+    // Odoo 16-17: the form keeps the url hash updated, without 'id' on new records
+    const isHashForm =
+      isForm && getUrlInfo('hash', 'view_type') === 'form' && getUrlInfo('hash', 'model') === activeProps.resModel;
+    resId = isHashForm ? getUrlInfo('hash', 'id') ?? 0 : activeProps.resId;
+  }
+  // 0 means 'new record', only possible in forms
+  return Number(isForm ? resId : resId || undefined);
 }

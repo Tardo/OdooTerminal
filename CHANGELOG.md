@@ -11,9 +11,18 @@ ADD: Command 'cron': List the scheduled actions and run them now
 ADD: Command 'import': Import records from a CSV file with the model 'load' method
 ADD: Command 'rpclog': Record the RPC calls of the page and turn them into 'call' commands
 ADD: Command 'bench': Measure how long a command takes (min, avg, p95, max)
+ADD: AI Mode: Odoo is locked while the agent works, with a panel that shows what it is doing ('Stop' and 'Unlock' buttons)
 ADD: AI Mode: 'ai agent --dry-run' lists the unsafe commands without running them
 
 IMP: AI Mode: Answer 'a' to approve every unsafe command until the task ends
+
+FIX: $RMOD / $RID: Use the displayed record after using the pager or 'New', and the record of the open dialog
+FIX: AI Mode: Switching to another conversation while the agent is working
+FIX: Commands: An empty 'model' no longer falls back to the active model
+FIX: AI Mode: The agent must set 'model' and 'id' in the commands that modify data, so navigating can't change the target
+FIX: Command 'form': 'get' ignored the unsaved changes (Odoo 11-15)
+FIX: AI Mode: 'ai stop' also stops the running script and the pending question
+FIX: Options: Removing an AI provider while editing another one overwrote the wrong entry
 ```
 
 **16.0.0**

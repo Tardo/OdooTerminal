@@ -914,6 +914,65 @@
   display: inline-flex;
 }
 
+/* AI SHIELD: above the Odoo dialogs, below the terminal */
+.terminal-ai-shield {
+  align-items: flex-end;
+  background-color: rgba(0, 0, 0, 0.25);
+  cursor: not-allowed;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 24px;
+  position: fixed;
+  z-index: 1099;
+}
+.terminal-ai-shield-panel {
+  background-color: var(--terminal-color-dark);
+  border: 1px solid var(--terminal-color-primary);
+  border-radius: 8px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+  box-sizing: border-box;
+  color: var(--terminal-color-light);
+  cursor: default;
+  font-family: var(--terminal-screen-font);
+  font-size: small;
+  max-width: 100%;
+  padding: 12px 16px;
+  width: 560px;
+}
+.terminal-ai-shield-title {
+  font-weight: bold;
+}
+.terminal-ai-shield-action {
+  margin: 8px 0;
+  max-height: 20vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.terminal-ai-shield-step,
+.terminal-ai-shield-hint {
+  opacity: 0.8;
+}
+.terminal-ai-shield-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.terminal-ai-shield-buttons button {
+  background-color: transparent;
+  border: 1px solid var(--terminal-color-light);
+  border-radius: 4px;
+  color: inherit;
+  padding: 4px 12px;
+}
+.terminal-ai-shield-buttons .terminal-ai-shield-stop {
+  background-color: var(--terminal-color-danger);
+  border-color: var(--terminal-color-danger);
+  color: var(--terminal-color-white);
+}
+
 /* TRANSITIONS */
 .terminal-transition-topdown {
   top: 0;

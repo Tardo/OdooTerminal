@@ -3,8 +3,9 @@
   "Yes": "是",
   "activeRecord": {
     "error": {
-      "noId": "Required arguments not set! (--id). There is no active record of the model {{model}} to use by default",
-      "noModel": "Required arguments not set! (--model). There is no active model to use by default"
+      "explicitOnly": "缺少必需参数！({{args}})。AI 代理在执行修改数据的命令时必须明确指定这些参数",
+      "noId": "缺少必需参数！(--id)。模型 {{model}} 没有可默认使用的当前记录",
+      "noModel": "缺少必需参数！(--model)。没有可默认使用的当前模型"
     }
   },
   "ai": {
@@ -222,6 +223,15 @@
       "unknownOperation": "未知操作：{{sub}}",
       "usage": "用法：ai connect|chat|exec|stop ..."
     },
+    "shield": {
+      "hint": "Odoo 已锁定，以免期间发生更改。如果解锁，您的操作可能会影响结果。",
+      "step": "第 {{step}} 步，共 {{max}} 步",
+      "stop": "停止",
+      "stopping": "正在停止...",
+      "thinking": "思考中...",
+      "title": "AI 正在工作",
+      "unlock": "解锁"
+    },
     "stop": {
       "noRequest": "没有活跃的 AI 请求可停止。"
     },
@@ -303,7 +313,7 @@
       "argument": "参数列表",
       "call": "要调用的方法名称",
       "kwarg": "参数字典",
-      "model": "模型技术名称"
+      "model": "模型技术名称（默认：当前模型）"
     },
     "definition": "调用模型方法",
     "detail": "调用模型方法。注意：带有 @api.model 装饰器的方法不需要 id。"
@@ -407,7 +417,7 @@
   "cmdCount": {
     "args": {
       "domain": "域",
-      "model": "模型技术名称",
+      "model": "模型技术名称（默认：当前模型）",
       "options": "选项"
     },
     "definition": "获取指定模型在选定域中的记录数",
@@ -416,7 +426,7 @@
   },
   "cmdCreate": {
     "args": {
-      "model": "模型技术名称",
+      "model": "模型技术名称（默认：当前模型）",
       "options": "选项",
       "value": "要写入的值"
     },
@@ -500,7 +510,7 @@
   },
   "cmdDescribe": {
     "args": {
-      "model": "模型技术名称"
+      "model": "模型技术名称（默认：当前模型）"
     },
     "definition": "模型概况：记录数、日期范围、关键字段和选择值",
     "detail": "一次性返回模型的综合概况：总记录数、create_date 范围（最早→最新），以及关键字段表（必填字段、存储的关系字段、带可能值的选择字段）。替代 3-4 个单独命令（caf + count + read_group）。",
@@ -522,7 +532,7 @@
       "all": "显示所有字段，包括相同的字段",
       "field": "要比较的字段（默认：所有非二进制字段）。使用 '*' 表示全部。",
       "id": "要比较的两个记录 ID（例如 [10, 20]）",
-      "model": "模型技术名称",
+      "model": "模型技术名称（默认：当前模型）",
       "options": "额外选项"
     },
     "definition": "逐字段比较两条记录",
@@ -959,8 +969,8 @@
   },
   "cmdMetadata": {
     "args": {
-      "id": "记录 ID",
-      "model": "记录模型"
+      "id": "记录 ID（默认：当前记录）",
+      "model": "记录模型（默认：当前模型）"
     },
     "definition": "查看记录元数据",
     "detail": "显示记录的 ORM 元数据：create_uid、create_date、write_uid、write_date、noupdate 标志和 XML ID。",
@@ -1083,8 +1093,8 @@
   "cmdRead": {
     "args": {
       "field": "要请求的字段<br/>可使用 '*' 显示所有字段",
-      "id": "记录 ID",
-      "model": "模型技术名称",
+      "id": "记录 ID（默认：当前记录）",
+      "model": "模型技术名称（默认：当前模型）",
       "options": "选项",
       "readBinary": "不过滤二进制字段"
     },
@@ -1096,7 +1106,7 @@
       "domain": "域过滤器",
       "field": "要聚合的字段（度量）。省略则仅获取计数。",
       "groupby": "分组字段",
-      "model": "模型技术名称"
+      "model": "模型技术名称（默认：当前模型）"
     },
     "definition": "从模型获取分组和聚合数据",
     "detail": "在模型上运行 ORM read_group 并返回聚合结果。每行结果包含分组字段值、聚合度量值和 __count。当需要每个组的总和、计数或平均值时，使用此命令替代 search。"
@@ -1160,7 +1170,7 @@
       "domain": "域",
       "field": "要请求的字段名称<br/>可使用 '*' 显示模型的所有字段",
       "limit": "要请求的记录数限制",
-      "model": "模型技术名称",
+      "model": "模型技术名称（默认：当前模型）",
       "more": "显示更多结果的标志",
       "offset": "偏移量（起始位置）<br/>可以是零（无限制）",
       "options": "选项",
@@ -1285,7 +1295,7 @@
   "cmdUnlink": {
     "args": {
       "id": "记录 ID",
-      "model": "模型技术名称",
+      "model": "模型技术名称（默认：当前模型）",
       "options": "选项"
     },
     "definition": "删除记录",
@@ -1364,8 +1374,8 @@
   },
   "cmdWrite": {
     "args": {
-      "id": "记录 ID",
-      "model": "模型技术名称",
+      "id": "记录 ID（默认：当前记录）",
+      "model": "模型技术名称（默认：当前模型）",
       "options": "选项",
       "value": "要写入的值"
     },
@@ -1445,7 +1455,7 @@
   },
   "odoo": {
     "activeRecord": {
-      "new": "{{model}} (new)"
+      "new": "{{model}}（新建）"
     },
     "error": {
       "notRoot": "无法找到根对象"

@@ -65,6 +65,7 @@ export default function (terminal: Terminal, odoo_ver: string, maxSteps: number,
     '- A failed command: fix syntax/arguments from its error or change strategy; never repeat it unchanged. Earlier mutations may already have succeeded: inspect state before retrying a write. `silent` does not suppress agent execution errors.\n' +
     '- Respect execution limits: bounded loops, smaller queries/batches after a limit error. Never retry an unbounded script or change limits to make it pass.\n' +
     '- Unsafe commands (write, unlink, create, call, rpc, post, install, uninstall, upgrade, commit, rollback, renew_database, sysparam, ual) ask the user to confirm. If rejected: try a read-only alternative, ask for clarification, or report that it needs approval.\n' +
+    '- `write`, `unlink`, `create` and `call` need an explicit -m (and -i in `write`/`unlink`): the active record is never used by default. Read the id first and pass the literal value, not `$$RID`.\n' +
     '- `create` without -v only opens an empty form; with -v it writes to the database.\n' +
     '- Changing a record: pick the path from the user\'s wording:\n' +
     '  * FORM path (about the screen or the open record): act as a user of that screen. FIRST `inspect -e statusbar` (document status), THEN `inspect -e field` (`readonly` flag). Read-only fields are locked in that status: do NOT edit or unlock them (status/reset buttons, `write`) unless the user asks — report the status and the locked fields instead. Disabled or absent buttons follow the same rule.\n' +

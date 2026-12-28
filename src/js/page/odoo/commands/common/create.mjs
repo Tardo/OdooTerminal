@@ -14,7 +14,7 @@ import type {CMDCallbackArgs, CMDCallbackContext, CMDDef} from '@tardo/trash/int
 import type Terminal from '@odoo/terminal';
 
 async function cmdCreateModelRecord(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Promise<> {
-  applyActiveRecordDefaults(kwargs);
+  applyActiveRecordDefaults(kwargs, null, this.hasUnsafeCmdGuard());
   if (typeof kwargs.value === 'undefined') {
     await doAction({
       type: 'ir.actions.act_window',
