@@ -6,7 +6,7 @@ import i18n from 'i18next';
 import searchCount from '@odoo/orm/search_count';
 import searchRead from '@odoo/orm/search_read';
 import getFieldsInfo from '@odoo/orm/get_fields_info';
-import {getModelOptions} from './__utils__';
+import {applyActiveRecordDefaults, getModelOptions} from './__utils__';
 import {ARG} from '@tardo/trash/constants';
 import type {CMDCallbackArgs, CMDCallbackContext, CMDDef} from '@tardo/trash/interpreter';
 import type Terminal from '@odoo/terminal';
@@ -37,6 +37,7 @@ function isKeyField(fieldDef: FieldDef): boolean {
 }
 
 async function cmdDescribe(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Promise<DescribeResult> {
+  applyActiveRecordDefaults(kwargs);
   const context = await this.getContext();
 
   const [allFields, count] = await Promise.all([
@@ -138,7 +139,7 @@ export default function (): Partial<CMDDef> {
       'Returns a combined profile of the model in one shot: total record count, create_date range (oldest→newest), and a table of key fields (required fields, stored relational fields, selection fields with their possible values). Replaces 3–4 separate commands (caf + count + read_group).',
     ),
     args: [
-      [ARG.String, ['m', 'model'], true, i18n.t('cmdDescribe.args.model', 'The model technical name')],
+      [ARG.String, ['m', 'model'], false, i18n.t('cmdDescribe.args.model', 'The model technical name (default: active model)')],
     ],
     example: '-m res.partner',
   };

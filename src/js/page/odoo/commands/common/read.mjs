@@ -5,7 +5,7 @@
 import i18n from 'i18next';
 import callModel from '@odoo/osv/call_model';
 import searchRead from '@odoo/orm/search_read';
-import {getModelOptions} from './__utils__';
+import {applyActiveRecordDefaults, getModelOptions} from './__utils__';
 // $FlowFixMe[untyped-import]
 import Recordset from '@terminal/core/recordset';
 import {ARG} from '@tardo/trash/constants';
@@ -16,6 +16,7 @@ import type Terminal from '@odoo/terminal';
 export type FieldDefinition = {[string]: Object};
 
 async function cmdSearchModelRecordId(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext) {
+  applyActiveRecordDefaults(kwargs, 'list');
   const search_all_fields = kwargs.field[0] === '*';
   let fields = kwargs.field;
   let fieldDefs: FieldDefinition = {};
@@ -69,8 +70,8 @@ export default function (): Partial<CMDDef> {
     options: getModelOptions,
     detail: i18n.t('cmdRead.detail', 'Fetch one or more records by known ID(s) and return a Recordset. Use when you already have the record ID(s). Use search to find records by domain filter instead.'),
     args: [
-      [ARG.String, ['m', 'model'], true, i18n.t('cmdRead.args.model', 'The model technical name')],
-      [ARG.List | ARG.Number, ['i', 'id'], true, i18n.t('cmdRead.args.id', "The record id's")],
+      [ARG.String, ['m', 'model'], false, i18n.t('cmdRead.args.model', 'The model technical name (default: active model)')],
+      [ARG.List | ARG.Number, ['i', 'id'], false, i18n.t('cmdRead.args.id', "The record id's (default: active record)")],
       [
         ARG.List | ARG.String,
         ['f', 'field'],

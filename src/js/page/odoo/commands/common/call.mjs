@@ -4,12 +4,13 @@
 
 import i18n from 'i18next';
 import rpcQuery from '@odoo/rpc';
-import {getModelOptions} from './__utils__';
+import {applyActiveRecordDefaults, getModelOptions} from './__utils__';
 import {ARG} from '@tardo/trash/constants';
 import type {CMDCallbackArgs, CMDCallbackContext, CMDDef} from '@tardo/trash/interpreter';
 import type Terminal from '@odoo/terminal';
 
 async function cmdCallModelMethod(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Promise<mixed> {
+  applyActiveRecordDefaults(kwargs);
   const pkwargs = kwargs.kwarg;
   pkwargs.context ??= await this.getContext();
 
@@ -36,7 +37,7 @@ export default function (): Partial<CMDDef> {
       "Call model method. Remember: Methods with @api.model decorator doesn't need the id.",
     ),
     args: [
-      [ARG.String, ['m', 'model'], true, i18n.t('cmdCall.args.model', 'The model technical name')],
+      [ARG.String, ['m', 'model'], false, i18n.t('cmdCall.args.model', 'The model technical name (default: active model)')],
       [ARG.String, ['c', 'call'], true, i18n.t('cmdCall.args.call', 'The method name to call')],
       [ARG.List | ARG.Any, ['a', 'argument'], false, i18n.t('cmdCall.args.argument', 'The arguments list'), []],
       [ARG.Dictionary, ['k', 'kwarg'], false, i18n.t('cmdCall.args.kwarg', 'The arguments dictionary'), {}],

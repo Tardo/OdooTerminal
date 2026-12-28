@@ -359,6 +359,46 @@ export default class TestCommon extends TerminalTestSuite {
     this.assertEqual(res, 7);
   }
 
+  async test_active_record_defaults() {
+    await this.terminal.execute('view res.partner 7', false, true);
+    await asyncSleep(2500);
+    // model and id are taken from the active record
+    let res = await this.terminal.execute('read -f name', false, true);
+    this.assertEqual(res.model, 'res.partner');
+    this.assertEqual(res.length, 1);
+    this.assertEqual(res[0].id, 7);
+    res = await this.terminal.execute('search -f name -d [[id, =, 7]]', false, true);
+    this.assertEqual(res.model, 'res.partner');
+    this.assertEqual(res.length, 1);
+    res = await this.terminal.execute('metadata', false, true);
+    this.assertEqual(res.id, 7);
+    // explicit arguments win over the active record
+    res = await this.terminal.execute('read -i 1 -f name', false, true);
+    this.assertEqual(res[0].id, 1);
+    res = await this.terminal.execute('read -m res.users -i 1 -f login', false, true);
+    this.assertEqual(res.model, 'res.users');
+    // the id isn't inferred for a model other than the active one
+    let failed = false;
+    try {
+      await this.terminal.execute('read -m res.users -f login', false, true);
+    } catch (_err) {
+      failed = true;
+    }
+    this.assertTrue(failed);
+  }
+
+  async test_active_record_prompt() {
+    const getLabel = (): string =>
+      document.querySelector('.o_terminal #terminal-prompt-info-record')?.textContent ?? '';
+    await this.terminal.doShow();
+    await this.terminal.execute('view res.partner 7', false, true);
+    await asyncSleep(3500);
+    this.assertEqual(getLabel(), 'res.partner #7');
+    await this.terminal.execute('view res.partner 1', false, true);
+    await asyncSleep(3500);
+    this.assertEqual(getLabel(), 'res.partner #1');
+  }
+
   async test_notify() {
     await this.terminal.execute('notify -m "This is a test!" -t "The Test"', false, true);
     this.assertTrue(this.isNotifyShowed());

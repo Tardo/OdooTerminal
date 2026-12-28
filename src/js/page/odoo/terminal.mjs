@@ -13,12 +13,18 @@ import renderWelcome from './templates/welcome';
 import getOdooSession from './utils/get_odoo_session';
 import {getOdooUserContext} from './utils/get_odoo_user';
 import getSessionInfo from './net_utils/get_session_info';
+import {getActiveId, getActiveModel} from './utils/get_active_record';
 import codeHelpers from './base/helpers';
 import cmdAIAgent from '@ai/operations/agent';
+
+// How often (ms) the active record shown in the prompt is refreshed while the terminal is visible
+const ACTIVE_RECORD_REFRESH_MS = 1000;
 
 export default class OdooTerminal extends Terminal {
   parameterGenerator: ParameterGenerator;
   longpolling: ?Longpolling;
+  #activeRecordTimer: IntervalID | null = null;
+  #activeRecordLabel: string | null = null;
 
   onBusNotification(subscription: string | void, notifications: $ReadOnlyArray<[string, string] | {...}>) {
     const local_now = (new Date()).toLocaleString();
@@ -72,6 +78,69 @@ export default class OdooTerminal extends Terminal {
   async start(): Promise<> {
     await super.start();
     await this.execute(codeHelpers, false, true);
+  }
+
+  /**
+   * @override
+   */
+  async doShow() {
+    await super.doShow();
+    this.#startActiveRecordWatch();
+  }
+
+  /**
+   * @override
+   */
+  async doHide() {
+    this.#stopActiveRecordWatch();
+    await super.doHide();
+  }
+
+  // Keep the active record ($RMOD / $RID) visible in the prompt, since it is
+  // the one used by the commands when 'model'/'id' are omitted.
+  #startActiveRecordWatch() {
+    this.#refreshActiveRecord();
+    if (this.#activeRecordTimer === null) {
+      this.#activeRecordTimer = setInterval(() => this.#refreshActiveRecord(), ACTIVE_RECORD_REFRESH_MS);
+    }
+  }
+
+  #stopActiveRecordWatch() {
+    if (this.#activeRecordTimer !== null) {
+      clearInterval(this.#activeRecordTimer);
+      this.#activeRecordTimer = null;
+    }
+    // Force the next refresh to repaint the prompt
+    this.#activeRecordLabel = null;
+  }
+
+  #getActiveRecordLabel(): string {
+    try {
+      const model = getActiveModel();
+      if (typeof model !== 'string' || model === '') {
+        return '';
+      }
+      const id = getActiveId();
+      if (typeof id === 'number' && Number.isInteger(id) && id > 0) {
+        return `${model} #${id}`;
+      }
+      if (id === 0) {
+        return i18n.t('odoo.activeRecord.new', '{{model}} (new)', {model});
+      }
+      return model;
+    } catch (_err) {
+      // The page doesn't expose any record information
+      return '';
+    }
+  }
+
+  #refreshActiveRecord() {
+    const label = this.#getActiveRecordLabel();
+    // Only touch the prompt when something changed
+    if (label !== this.#activeRecordLabel) {
+      this.#activeRecordLabel = label;
+      this.screen.updateInputInfo({record: label});
+    }
   }
 
   async reloadShell(): Promise<void> {

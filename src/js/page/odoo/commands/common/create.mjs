@@ -5,7 +5,7 @@
 import i18n from 'i18next';
 import doAction from '@odoo/base/do_action';
 import createRecord from '@odoo/orm/create_record';
-import {getModelOptions} from './__utils__';
+import {applyActiveRecordDefaults, getModelOptions} from './__utils__';
 // $FlowFixMe[untyped-import]
 import Recordset from '@terminal/core/recordset';
 import renderRecordCreated from '@odoo/templates/record_created';
@@ -14,6 +14,7 @@ import type {CMDCallbackArgs, CMDCallbackContext, CMDDef} from '@tardo/trash/int
 import type Terminal from '@odoo/terminal';
 
 async function cmdCreateModelRecord(this: Terminal, kwargs: CMDCallbackArgs, ctx: CMDCallbackContext): Promise<> {
+  applyActiveRecordDefaults(kwargs);
   if (typeof kwargs.value === 'undefined') {
     await doAction({
       type: 'ir.actions.act_window',
@@ -46,7 +47,7 @@ export default function (): Partial<CMDDef> {
     unsafe: true,
     detail: i18n.t('cmdCreate.detail', 'Without -v: opens an empty form view for the model. With -v: creates records directly in the database and returns a Recordset with the new IDs. -v accepts a list of value dicts.'),
     args: [
-      [ARG.String, ['m', 'model'], true, i18n.t('cmdCreate.args.model', 'The model technical name')],
+      [ARG.String, ['m', 'model'], false, i18n.t('cmdCreate.args.model', 'The model technical name (default: active model)')],
       [ARG.List | ARG.Dictionary, ['v', 'value'], false, i18n.t('cmdCreate.args.value', 'The values to write')],
       [ARG.Dictionary, ['o', 'options'], false, i18n.t('cmdCreate.args.options', 'The options')],
     ],

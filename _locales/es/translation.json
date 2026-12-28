@@ -1,6 +1,12 @@
 {
   "No": "No",
   "Yes": "Sí",
+  "activeRecord": {
+    "error": {
+      "noId": "Required arguments not set! (--id). There is no active record of the model {{model}} to use by default",
+      "noModel": "Required arguments not set! (--model). There is no active model to use by default"
+    }
+  },
   "ai": {
     "mcp": {
       "error": {
@@ -1375,6 +1381,9 @@
     }
   },
   "odoo": {
+    "activeRecord": {
+      "new": "{{model}} (new)"
+    },
     "error": {
       "notRoot": "No se puede encontrar el objeto raíz"
     },
