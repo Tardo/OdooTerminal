@@ -8,7 +8,7 @@ import type {SkillDef} from '@ai/skills/__all__';
 
 const skill: SkillDef = {
   name: 'trash-syntax',
-  description: 'TraSH 2.3.0 scripting: control flow, functions/closures, callbacks ($fn vs $$fn), stdlib 2.0.0 (arrays, dicts, strings, math, time, encoding, network), examples.',
+  description: 'TraSH 2.3.1 scripting: control flow, functions/closures, callbacks ($fn vs $$fn), stdlib 2.0.0 (arrays, dicts, strings, math, time, encoding, network), examples.',
   content: (): string => buildScriptingPrompt(),
 };
 
