@@ -12,15 +12,13 @@ export default function (): string {
     <div class='rich-input'>
       <input type='edit' id='terminal_shadow_input' autocomplete='off-term-shadow' spellcheck="false" autocapitalize="off" readonly='readonly'/>
       <input type='edit' id='terminal_input' autocomplete='off' spellcheck="false" autocapitalize="off" />
-      <textarea id='terminal_input_multi' autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" rows="8"></textarea>
+      <textarea id='terminal_input_multi' autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" rows="8" wrap="off" aria-label="TRASH"></textarea>
+      <div id="terminal_input_multi_info">Press 'CTRL + &lt;Intro&gt;' to execute.</div>
     </div>
     <div class='terminal-ai-attach-zone'>
       <button id='terminal_ai_attach_btn' class='terminal-ai-attach-btn' type='button' title='${i18n.t('terminal.tooltip.attachFile', 'Attach file')}'>
         ${renderIcon('fa-paperclip')}
       </button>
-    </div>
-    <div id="terminal_input_multi_info">
-      <span>Press 'CTRL + &lt;Intro&gt;' to execute.</span>
     </div>
   </div>`;
 }

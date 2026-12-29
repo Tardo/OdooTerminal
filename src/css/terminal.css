@@ -781,17 +781,51 @@
   box-sizing: border-box;
   padding: 3px 8px;
 }
-.o_terminal .terminal-user-input .rich-input > #terminal_input_multi {
-  flex: 1 1 auto; /* Here to force BS4 behavior */
-  width: 100%;
+.o_terminal .rich-input > #terminal_input_multi,
+.o_terminal .rich-input > .terminal-code,
+.o_terminal .rich-input > .terminal-lines {
+  display: block;
   box-sizing: border-box;
-  padding: 3px 8px;
+  width: 100%;
+  padding: 3px 8px 3px 5ch;
   border: none;
+  margin: 0;
+  font: inherit;
+  white-space: pre;
+  tab-size: 2;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+}
+.o_terminal .terminal-user-input .rich-input > #terminal_input_multi {
+  position: relative;
+  height: auto;
+  resize: vertical;
+  min-height: 4em;
   overflow: auto;
   outline: none;
   box-shadow: none;
-  color: var(--terminal-color-light);
+  pointer-events: auto;
+  color: transparent;
   caret-color: var(--terminal-color-white);
+}
+.o_terminal .rich-input > .terminal-lines {
+  width: 4ch;
+  padding-inline: 0;
+  text-align: right;
+  color: var(--terminal-color-muted);
+}
+.o_terminal .rich-input > .terminal-code {
+  left: 5ch;
+  padding-left: 0;
+  color: var(--terminal-color-light);
+}
+.o_terminal #terminal_input_multi_info.hidden,
+.o_terminal .rich-input > #terminal_input_multi.hidden,
+.o_terminal #terminal_input_multi.hidden ~ .terminal-code,
+.o_terminal #terminal_input_multi.hidden ~ .terminal-lines {
+  display: none;
 }
 
 .o_terminal .terminal-user-input input {
@@ -819,9 +853,10 @@
 }
 
 .o_terminal #terminal_input_multi_info {
-  position: absolute;
-  top: 60px;
-  right: 1em;
+  text-align: right;
+  padding: 0 0.5em;
+  font-size: smaller;
+  pointer-events: none;
 }
 
 .o_terminal .print-table thead th {

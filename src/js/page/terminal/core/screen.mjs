@@ -2,6 +2,7 @@
 // Copyright  Alexandre Díaz <dev@redneboa.es>
 // License MIT (https://opensource.org/license/mit).
 
+import initMultiline from './multiline';
 import i18n from 'i18next';
 import {DEFAULT_SCREEN_BUFFER_SIZE} from '@common/constants';
 import renderPromptCmd from '@terminal/templates/prompt_command';
@@ -103,7 +104,7 @@ export default class Screen {
   #container_el: HTMLElement;
   #screen_el: HTMLElement;
   #input_el: HTMLInputElement;
-  #inputMulti_el: HTMLInputElement;
+  #inputMulti_el: HTMLTextAreaElement;
   #inputMultiInfo_el: HTMLInputElement;
   #shadowInput_el: HTMLInputElement;
   #userInput_el: HTMLElement;
@@ -344,14 +345,14 @@ export default class Screen {
     if (!this.#wasStart) {
       return;
     }
-    this.#input_el.focus();
+    this.getUserInputEl()?.focus();
   }
 
-  getUserInputEl(): HTMLInputElement | void {
+  getUserInputEl(): HTMLInputElement | HTMLTextAreaElement | void {
     if (!this.#wasStart) {
       return undefined;
     }
-    if (this.#options.inputMode === 'multi') {
+    if (this.#options.inputMode === 'multi' && !this.#question_active) {
       return this.#inputMulti_el;
     }
     return this.#input_el;
@@ -1091,9 +1092,9 @@ export default class Screen {
       throw new ElementNotFoundError('#terminal_shadow_input');
     }
     elm = this.#userInput_el.querySelector('#terminal_input_multi');
-    if (elm) {
-      // $FlowFixMe[incompatible-type]
+    if (elm instanceof HTMLTextAreaElement) {
       this.#inputMulti_el = elm;
+      initMultiline(elm);
     } else {
       throw new ElementNotFoundError('#terminal_input_multi');
     }
