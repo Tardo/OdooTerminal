@@ -32,6 +32,7 @@ FIX: AI Mode: The agent must set 'model' and 'id' in the commands that modify da
 FIX: Command 'form': 'get' ignored the unsaved changes (Odoo 11-15)
 FIX: AI Mode: 'ai stop' also stops the running script and the pending question
 FIX: Options: Removing an AI provider while editing another one overwrote the wrong entry
+FIX: TraSH 2.3.1: Detect mismatched delimiters and ignore delimiters inside strings and comments
 
 UPD: Project dependencies
 ```
