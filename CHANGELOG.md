@@ -13,8 +13,17 @@ ADD: Command 'rpclog': Record the RPC calls of the page and turn them into 'call
 ADD: Command 'bench': Measure how long a command takes (min, avg, p95, max)
 ADD: AI Mode: Odoo is locked while the agent works, with a panel that shows what it is doing ('Stop' and 'Unlock' buttons)
 ADD: AI Mode: 'ai agent --dry-run' lists the unsafe commands without running them
+ADD: Commands 'read', 'write', 'metadata', 'search', 'count', 'create', 'describe', 'call', 'read_group', 'diff' and 'unlink': 'model' (and 'id' for 'read', 'write' and 'metadata') defaults to the active record ($RMOD / $RID) when omitted (issue #157) (thanks to @tva-subteno-it) (pr #158)
+ADD: AI Mode: Skill 'odoo-terminal' to answer questions about the extension
+ADD: Options: Edit the AI providers without recreating them, and show/hide the passwords (thanks to @hjdhnx) (pr #155)
 
+IMP: Terminal: Redesigned UI: header bar with the session info (user, active record '$RMOD #$RID', version and database) on the left and the toolbar on the right. The input uses the whole line and the prompt is a chevron (❯) (thanks to @tva-subteno-it) (pr #158)
 IMP: AI Mode: Answer 'a' to approve every unsafe command until the task ends
+IMP: AI Mode: Skills already loaded in the conversation are not loaded again
+IMP: AI Watchdog: Ignore the page activity while the cursor is over the terminal or the watchdog itself
+IMP: Command 'form': 'edit' refuses the fields that are read-only in the form
+IMP: Command 'inspect': Show the read-only fields
+IMP: Command assistant: Failed requests (e.g. access denied) are not repeated on every keystroke
 
 FIX: $RMOD / $RID: Use the displayed record after using the pager or 'New', and the record of the open dialog
 FIX: AI Mode: Switching to another conversation while the agent is working
@@ -23,13 +32,13 @@ FIX: AI Mode: The agent must set 'model' and 'id' in the commands that modify da
 FIX: Command 'form': 'get' ignored the unsaved changes (Odoo 11-15)
 FIX: AI Mode: 'ai stop' also stops the running script and the pending question
 FIX: Options: Removing an AI provider while editing another one overwrote the wrong entry
+
+UPD: Project dependencies
 ```
 
 **16.0.0**
 
 ```
-ADD: Commands 'read', 'write', 'metadata', 'search', 'count', 'create', 'describe', 'call', 'read_group', 'diff' and 'unlink': 'model' (and 'id' for 'read', 'write' and 'metadata') defaults to the active record ($RMOD / $RID) when omitted (issue #157)
-IMP: Terminal: header bar with the session info (user, active record '$RMOD #$RID', version and database) on the left and the toolbar on the right. The input uses the whole line and the prompt is a chevron (❯)
 ADD: Options: Trusted Sites. AI, MCP, screenshots, 'copy' and 'paste' need the site to be added there
 
 IMP: Argument format hits in the assistant (thanks to @u0f) (pr #154)
