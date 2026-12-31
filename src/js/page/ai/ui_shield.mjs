@@ -40,7 +40,7 @@ export type UIShield = {
  * Blocks the user interaction with Odoo while the AI agent works, and shows what it is doing.
  * The terminal stays usable: the agent's questions are answered there.
  */
-export default function showUIShield(onStop: () => void): UIShield {
+export default function showUIShield(onStop: () => void, onOpenTerminal: () => void): UIShield {
   const start = Date.now();
   const overlay = document.createElement('div');
   overlay.className = SHIELD_CLASS;
@@ -117,6 +117,7 @@ export default function showUIShield(onStop: () => void): UIShield {
     });
     buttons.append(btn);
   };
+  addButton('open', i18n.t('cmdAI.shield.open', 'Open terminal'), onOpenTerminal);
   addButton('stop', i18n.t('cmdAI.shield.stop', 'Stop'), btn => {
     btn.disabled = true;
     btn.textContent = i18n.t('cmdAI.shield.stopping', 'Stopping...');

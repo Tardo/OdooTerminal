@@ -44,8 +44,8 @@ the extension is ready to use on the current page.
 Some commands are not available on the frontend. Use the `help` command to see what is available in the current context.
 
 The terminal also includes an **AI mode** (autonomous agent) accessible via the AI button in the terminal toolbar. While
-the agent works, Odoo is locked and a panel shows what it is doing. Use _Stop_ to cancel the task or _Unlock_ to keep
-using Odoo.
+the agent works, Odoo is locked. Hide the terminal to see the agent’s progress and use _Stop_ to cancel the task or
+_Unlock_ to keep using Odoo.
 
 You can toggle terminal using one of these options:
 

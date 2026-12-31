@@ -145,10 +145,20 @@ export default class TestRegressions extends TerminalTestSuite {
       ++clicks;
     });
     document.body?.append(btn);
-    const shield = showUIShield(() => {
-      ++stops;
-    });
+    let opens = 0;
+    const shield = showUIShield(
+      () => {
+        ++stops;
+      },
+      () => {
+        ++opens;
+      },
+    );
     try {
+      const openBtn = document.querySelector(`.${SHIELD_CLASS}-open`);
+      if (openBtn instanceof HTMLElement) openBtn.click();
+      this.assertEqual(opens, 1);
+      this.assertEqual(stops, 0);
       shield.setAction('<b>x</b>');
       this.assertEqual(document.querySelector(`.${SHIELD_CLASS}-action`)?.textContent, '<b>x</b>');
       btn.click();

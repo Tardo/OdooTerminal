@@ -225,6 +225,7 @@
     },
     "shield": {
       "hint": "Odoo está bloqueado para que nada cambie mientras tanto. Si lo desbloqueas, lo que hagas puede alterar el resultado.",
+      "open": "Abrir terminal",
       "step": "Paso {{step}} de {{max}}",
       "stop": "Detener",
       "stopping": "Deteniendo...",

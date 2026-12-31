@@ -115,10 +115,15 @@ export default async function cmdAIAgent(this: Terminal, kwargs: CMDCallbackArgs
       this.screen.rejectQuestion(question, i18n.t('ai.utils.network.error.aborted', 'Request cancelled.'));
     }
   });
-  const shield = showUIShield(() => {
-    run.abort('user');
-    aiRuntime.controller?.abort('user');
-  });
+  const shield = showUIShield(
+    () => {
+      run.abort('user');
+      aiRuntime.controller?.abort('user');
+    },
+    () => {
+      this.doShow();
+    },
+  );
   try {
     return await runAgent.call(this, kwargs, ctx, run.signal, shield);
   } finally {

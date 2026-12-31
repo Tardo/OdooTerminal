@@ -961,6 +961,11 @@
   position: fixed;
   z-index: 1099;
 }
+/* The shield already shows progress and provides a way back to the terminal. */
+body:has(> .terminal-ai-shield) > .o_terminal-busy-tooltip.active,
+.o_terminal.terminal-transition-topdown ~ .terminal-ai-shield .terminal-ai-shield-panel {
+  display: none;
+}
 .terminal-ai-shield-panel {
   background-color: var(--terminal-color-dark);
   border: 1px solid var(--terminal-color-primary);

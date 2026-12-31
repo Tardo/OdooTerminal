@@ -225,6 +225,7 @@
     },
     "shield": {
       "hint": "Odoo is locked so nothing changes meanwhile. If you unlock it, what you do can alter the result.",
+      "open": "Open terminal",
       "step": "Step {{step}} of {{max}}",
       "stop": "Stop",
       "stopping": "Stopping...",
