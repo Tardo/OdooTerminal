@@ -902,7 +902,7 @@
   background-color: var(--terminal-color-warning);
 }
 .o_terminal .terminal-screen-info-zone .terminal-screen-running-cmds {
-  color: var(--terminal-color-infor);
+  color: var(--terminal-color-info);
 }
 
 /** GRAPHICS CANVAS **/

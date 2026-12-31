@@ -1245,7 +1245,7 @@ export default class Terminal {
       const count_unhealthy = active_jobs.filter(item => !item.healthy).length;
       let str_info = i18n.t('terminal.info.job.running', 'Running {{count}} command(s)', {count});
       if (count_unhealthy) {
-        str_info += i18n.t('terminal.info.job.unhealthy', ' ({{count_unhealthy}} unhealthy)', {count: count_unhealthy});
+        str_info += i18n.t('terminal.info.job.unhealthy', ' ({{count_unhealthy}} unhealthy)', {count_unhealthy});
       }
       str_info += '...';
       this.runningCmdCount_el.textContent = str_info;
